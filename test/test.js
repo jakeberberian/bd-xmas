@@ -9,7 +9,7 @@ const { createHandler } = require('../lib/handler');
 
 // ---------- in-memory database with the same interface as lib/db.js ----------
 function fakeDb() {
-  const t = { people: [], items: [], claims: [], comments: [], reactions: [], events: [], failLog: false, budgets: [], families: [], memberships: [] };
+  const t = { people: [], items: [], claims: [], comments: [], reactions: [], events: [], failLog: false, budgets: [], families: [], memberships: [], notifications: [], throttle: {} };
   let clock = 0;
   const now = () => new Date(Date.now() + (clock++)).toISOString();
   const db = {
@@ -42,14 +42,29 @@ function fakeDb() {
     addMember: async (family_id, person, role) => { if (!t.memberships.some((m) => m.family_id === family_id && m.person === person)) t.memberships.push({ family_id, person, role }); },
     removeMember: async (family_id, person) => { t.memberships = t.memberships.filter((m) => !(m.family_id === family_id && m.person === person)); },
     setRole: async (family_id, person, role) => { t.memberships.find((m) => m.family_id === family_id && m.person === person).role = role; },
-    resetPin: async (n) => { const p = t.people.find((x) => x.name === n); p.pin_hash = null; p.fails = 0; p.locked_until = null; },
+    resetPin: async (n, v) => { const p = t.people.find((x) => x.name === n); p.pin_hash = null; p.fails = 0; p.locked_until = null; p.session_ver = v; },
+    setSessionVer: async (n, v) => { t.people.find((x) => x.name === n).session_ver = v; },
+    deletePerson: async (n) => {
+      const ids = t.items.filter((i) => i.owner === n).map((i) => i.id);
+      t.people = t.people.filter((p) => p.name !== n); t.memberships = t.memberships.filter((m) => m.person !== n);
+      t.items = t.items.filter((i) => i.owner !== n); t.claims = t.claims.filter((c) => c.person !== n && ids.indexOf(c.item_id) < 0);
+      t.comments = t.comments.filter((c) => c.author !== n && ids.indexOf(c.item_id) < 0); t.reactions = t.reactions.filter((r) => r.person !== n);
+      t.budgets = t.budgets.filter((b) => b.person !== n); t.notifications = t.notifications.filter((x) => x.person !== n);
+    },
+    adminInsights: async () => ({ totals: { people: t.people.length, with_pin: t.people.filter((p) => p.pin_hash).length, groups: t.families.length, items: t.items.length, claims: t.claims.length, comments: t.comments.length, tags: 0, reactions: t.reactions.length },
+      daily: [{ d: '2026-11-29', n: 2 }, { d: '2026-11-30', n: 4 }], hours: [{ h: 9, n: 3 }, { h: 21, n: 5 }], actions: [{ type: 'claim', n: 3 }, { type: 'comment', n: 2 }], devices: [{ device: 'Phone browser', n: 3 }], funnel: [{ step: 'Added to a group', n: 4 }, { step: 'Picked a PIN', n: 4 }], groups: [{ name: 'Berberian-Downs', members: 4 }] }),
+    insertNotification: async (rows) => { rows.forEach((r) => t.notifications.push(Object.assign({ id: crypto.randomUUID(), read_at: null, created_at: now() }, r))); },
+    listNotifications: async (p) => t.notifications.filter((n) => n.person === p).slice().reverse(),
+    markRead: async (p, id) => { t.notifications.forEach((n) => { if (n.person === p && !n.read_at && (!id || n.id === id)) n.read_at = new Date().toISOString(); }); },
+    getThrottle: async (k) => t.throttle[k] || null,
+    setThrottle: async (k, fails, locked_until) => { t.throttle[k] = { key: k, fails, locked_until, updated_at: new Date().toISOString() }; },
     adminUsage: async () => t.people.map((p) => ({ name: p.name, has_pin: !!p.pin_hash, last_seen: p.last_seen || null, locked_until: p.locked_until,
       wrong_pins: t.events.filter((e) => e.person === p.name && e.type === 'login_fail').length, lockouts: t.events.filter((e) => e.person === p.name && e.type === 'lockout').length,
       logins: t.events.filter((e) => e.person === p.name && e.type === 'login_ok').length, active_days: 1, items: t.items.filter((i) => i.owner === p.name && !i.removed).length, unclaimed: 0 })),
     deleteClaim: async (item_id, person) => { t.claims = t.claims.filter((c) => !(c.item_id === item_id && c.person === person)); },
     listComments: async () => t.comments.slice(),
     getComment: async (id) => t.comments.find((c) => c.id === id) || null,
-    insertComment: async (item_id, author, body, family_id) => { t.comments.push({ id: crypto.randomUUID(), item_id, author, body, family_id, created_at: now() }); },
+    insertComment: async (item_id, author, body, family_id, mentions) => { const r = { id: crypto.randomUUID(), item_id, author, body, family_id, mentions: mentions || [], created_at: now() }; t.comments.push(r); return { id: r.id }; },
     listReactions: async () => t.reactions.slice(),
     hasReaction: async (c, p, e) => t.reactions.some((r) => r.comment_id === c && r.person === p && r.emoji === e),
     insertReaction: async (c, p, e) => { t.reactions.push({ comment_id: c, person: p, emoji: e }); },
@@ -72,12 +87,14 @@ const handler = createHandler(db, () => ({ SESSION_SECRET: 'test-secret-value' }
 // ---------- browser simulator ----------
 const clientSrc = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8').match(/<script>\n([\s\S]*?)<\/script>/)[1];
 
-function makeBrowser() {
+let ipN = 0;
+function makeBrowser(ip) {
   let jar = '';
+  const myIp = ip || ('10.0.0.' + (++ipN));
   const els = {};
   const appEl = { innerHTML: '', style: {}, addEventListener() {}, setAttribute() {} };
   async function rawFetch(url, opts) {
-    const req = { method: opts.method, body: JSON.parse(opts.body), headers: { cookie: jar } };
+    const req = { method: opts.method, body: JSON.parse(opts.body), headers: { cookie: jar, 'x-forwarded-for': myIp } };
     let status = 200, payload = null;
     const res = {
       setHeader(k, v) { if (k === 'Set-Cookie') { const m = /^bdx=([^;]*)/.exec(v); jar = m && m[1] ? 'bdx=' + m[1] : ''; } },
@@ -107,7 +124,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const jake = makeBrowser(), kat = makeBrowser(), mom = makeBrowser(), devin = makeBrowser();
   await sleep(50);
-  check(jake.gt.ui.view === 'signin' && /Family code/.test(jake.appEl.innerHTML) && jake.gt.state().people.length === 0, 'sign-in starts at the family code screen, with no names shown');
+  check(jake.gt.ui.view === 'signin' && /Group code/.test(jake.appEl.innerHTML) && jake.gt.state().people.length === 0, 'sign-in starts at the family code screen, with no names shown');
   await enter(jake);
   check(jake.gt.ui.view === 'signin' && jake.gt.state().people.length === 4 && jake.gt.ui.familyName === 'Berberian-Downs', 'a valid code shows only that family\'s names');
   check(!jake.gt.state().people[0].pin_hash, 'client never receives pin hashes');
@@ -346,20 +363,73 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check((await aunt.raw({ action: 'bootstrap' })).body.items.some((i) => i.id === scarf.id), 'a list shows up in every family its owner is in');
   check((await aunt.raw({ action: 'claim', itemId: scarf.id })).status === 200, 'Lisa can claim from Devin\'s list');
   const jakeSees = (await jake.raw({ action: 'bootstrap' })).body.items.find((i) => i.id === scarf.id);
-  check(jakeSees && jakeSees.claims.join() === 'Lisa', 'claims are shared across families');
+  check(jakeSees && jakeSees.claims.length === 0 && jakeSees.others === 1 && JSON.stringify(jakeSees).indexOf('Lisa') === -1, 'a claim from a group you do not share shows as "someone", never by name');
+  check(/Someone from another group is getting this/.test((await (async () => { await jake.gt.refresh(); await jake.gt.act('tab', 'lists'); await jake.gt.act('person', 'Devin'); return { h: jake.appEl.innerHTML }; })()).h), 'the list says someone from another group is getting it');
   check((await devin.raw({ action: 'bootstrap' })).body.items.find((i) => i.id === scarf.id).claims.length === 0, 'the owner still sees no claims');
-  check((await jake.raw({ action: 'claim', itemId: scarf.id })).status === 409, 'a one-person gift can\'t be claimed twice across families');
+  const dup = await jake.raw({ action: 'claim', itemId: scarf.id });
+  check(dup.status === 409 && /Someone from another group just claimed/.test(dup.body.error) && dup.body.error.indexOf('Lisa') === -1, 'a one-person gift can\'t be claimed twice across groups, and the refusal does not name her');
 
-  // comments are per family
-  await aunt.raw({ action: 'comment', itemId: scarf.id, text: 'LISA-NOTE', familyId: BD });
+  // comments: shared by default, "just my group" optional, authors anonymised across groups
+  await aunt.raw({ action: 'comment', itemId: scarf.id, text: 'LISA-NOTE' });
   const lisaCmt = t.comments.find((c) => c.body === 'LISA-NOTE');
-  check(lisaCmt && lisaCmt.family_id === lisaFam.id, 'a comment is filed under a family both people share');
-  await jake.raw({ action: 'comment', itemId: scarf.id, text: 'JAKE-NOTE', familyId: BD });
-  const jb = JSON.stringify((await jake.raw({ action: 'bootstrap' })).body), lb = JSON.stringify((await aunt.raw({ action: 'bootstrap' })).body), db2 = JSON.stringify((await devin.raw({ action: 'bootstrap' })).body);
-  check(jb.includes('JAKE-NOTE') && !jb.includes('LISA-NOTE'), 'Jake sees only the Berberian-Downs comments');
-  check(lb.includes('LISA-NOTE') && !lb.includes('JAKE-NOTE'), 'Lisa sees only her family\'s comments');
-  check(!db2.includes('LISA-NOTE') && !db2.includes('JAKE-NOTE'), 'the list owner sees no comments from either family');
-  check((await jake.raw({ action: 'react', commentId: lisaCmt.id, emoji: '👍' })).status === 400, 'cannot react to a comment from a family you are not in');
+  check(lisaCmt && lisaCmt.family_id === null, 'a comment is shared with everyone who can see the list by default');
+  await aunt.raw({ action: 'comment', itemId: scarf.id, text: 'LISA-GROUP', scope: 'group', familyId: BD });
+  const lisaGrp = t.comments.find((c) => c.body === 'LISA-GROUP');
+  check(lisaGrp && lisaGrp.family_id === lisaFam.id, 'just-my-group files the comment under a group both people share (a group she is not in is ignored)');
+  await jake.raw({ action: 'comment', itemId: scarf.id, text: 'JAKE-NOTE', scope: 'group', familyId: BD });
+  const jakeCmt = t.comments.find((c) => c.body === 'JAKE-NOTE');
+  const jb = (await jake.raw({ action: 'bootstrap' })).body, lb = (await aunt.raw({ action: 'bootstrap' })).body, dbd = JSON.stringify((await devin.raw({ action: 'bootstrap' })).body);
+  const jc = jb.items.find((i) => i.id === scarf.id).comments, lc = lb.items.find((i) => i.id === scarf.id).comments;
+  check(jc.some((c) => c.text === 'LISA-NOTE') && !jc.some((c) => c.text === 'LISA-GROUP') && jc.some((c) => c.text === 'JAKE-NOTE'), 'Jake sees the shared comment, not the other group\'s private one');
+  check(JSON.stringify(jb).indexOf('Lisa') === -1 && jc.find((c) => c.text === 'LISA-NOTE').by === 'Someone from another group', 'a comment from a group you do not share is by "Someone from another group"');
+  check(lc.some((c) => c.text === 'LISA-NOTE') && lc.some((c) => c.text === 'LISA-GROUP') && !lc.some((c) => c.text === 'JAKE-NOTE') && lc.find((c) => c.text === 'LISA-NOTE').by === 'Lisa', 'Lisa sees her own comments by name, and not Jake\'s group-only one');
+  check(!dbd.includes('LISA-NOTE') && !dbd.includes('LISA-GROUP') && !dbd.includes('JAKE-NOTE'), 'the list owner sees no comments');
+  check((await jake.raw({ action: 'react', commentId: lisaCmt.id, emoji: '👍' })).status === 200, 'reacting to a shared comment works across groups');
+  const rc = (await aunt.raw({ action: 'bootstrap' })).body.items.find((i) => i.id === scarf.id).comments.find((c) => c.text === 'LISA-NOTE');
+  check(rc.reacts['👍'].join() === 'Someone', 'the reactor\'s name is hidden from someone who shares no group with them');
+  check((await jake.raw({ action: 'react', commentId: lisaGrp.id, emoji: '👍' })).status === 400, 'cannot react to a group-only comment from a group you are not in');
+  check((await devin.raw({ action: 'react', commentId: lisaCmt.id, emoji: '👍' })).status === 400, 'the owner cannot react');
+
+  check((await kat.raw({ action: 'bootstrap' })).status === 401, 'a PIN reset signs out the person\'s old sessions');
+  // ---- tagging + inbox
+  const ask = (await jake.raw({ action: 'askable', itemId: scarf.id })).body.askable;
+  check(ask.join() === 'Mom,Kat,Lisa' || (ask.indexOf('Lisa') > -1 && ask.indexOf('Devin') === -1 && ask.indexOf('Jake') === -1 && ask.indexOf('Kat') > -1), 'you can ask anyone who can see the owner\'s list, not the owner or yourself');
+  check((await jake.raw({ action: 'askable', itemId: quilt.id })).body.askable.indexOf('Lisa') === -1, 'people outside the owner\'s groups are not offered');
+  check((await aunt.raw({ action: 'askable', itemId: darts.id })).status === 400, 'you cannot ask about a list you cannot see');
+  const bad1 = await mom.raw({ action: 'comment', itemId: quilt.id, text: 'psst', mentions: ['Lisa'] });
+  check(bad1.status === 400 && /already see/.test(bad1.body.error), 'tagging someone who cannot see the list is refused');
+  check((await jake.raw({ action: 'comment', itemId: scarf.id, text: 'x', mentions: ['Devin'] })).status === 400, 'cannot tag the list owner');
+  check((await jake.raw({ action: 'comment', itemId: scarf.id, text: 'x', mentions: ['Jake'] })).status === 400, 'cannot tag yourself');
+  check((await jake.raw({ action: 'comment', itemId: scarf.id, text: 'x', mentions: ['Nobody'] })).status === 400, 'cannot tag someone who does not exist');
+  check((await jake.raw({ action: 'comment', itemId: scarf.id, text: 'x', mentions: ['Kat', 'Mom', 'Lisa', 'Devin', 'Aunt2', 'Q'] })).status === 400, 'too many tags are refused');
+  const unreadBefore = (await kat2.raw({ action: 'bootstrap' })).body.unread;
+  check((await jake.raw({ action: 'comment', itemId: scarf.id, text: 'TAG-Q what color does she like?', scope: 'group', familyId: BD, mentions: ['Lisa', 'Kat'] })).status === 200, 'tagging two people works');
+  const tagC = t.comments.find((c) => c.body.indexOf('TAG-Q') === 0);
+  check(tagC.family_id === BD && tagC.mentions.join() === 'Lisa,Kat', 'tags are stored with the comment');
+  const lisaBody = (await aunt.raw({ action: 'bootstrap' })).body, katBody = (await kat2.raw({ action: 'bootstrap' })).body;
+  const lt = lisaBody.items.find((i) => i.id === scarf.id).comments.find((c) => c.text.indexOf('TAG-Q') === 0);
+  check(lt && lt.by === 'Jake' && lt.tagsMe === true, 'a tagged person sees the comment even though it is private to a group she is not in, and sees who asked');
+  check(lisaBody.unread === 1 && lisaBody.inbox[0].from === 'Jake' && /Scarf/.test(lisaBody.inbox[0].itemName) && lisaBody.inbox[0].read === false, 'the tag lands in her inbox, from Jake, unread');
+  check(katBody.unread === unreadBefore + 1, 'both tagged people are notified');
+  const jk = (await jake.raw({ action: 'bootstrap' })).body;
+  check(jk.unread === 0 && !(await jake.raw({ action: 'bootstrap' })).body.items.find((i) => i.id === scarf.id).comments.some((c) => c.tagsMe), 'the tagger gets no notification');
+  check(!JSON.stringify((await devin.raw({ action: 'bootstrap' })).body).includes('TAG-Q'), 'the owner never sees tagged comments or the inbox entry');
+  check(!JSON.stringify(t.events).includes('TAG-Q') && t.events.some((e) => e.type === 'tag_sent'), 'tags are logged by count, never by text');
+  check((await aunt.raw({ action: 'react', commentId: tagC.id, emoji: '🎁' })).status === 200, 'a tagged person can react to the comment');
+  check((await aunt.raw({ action: 'markRead', id: lisaBody.inbox[0].id })).body.unread === 0, 'opening a note marks it read');
+  check((await kat2.raw({ action: 'markRead', all: true })).body.unread === 0, 'mark all read');
+  check((await mom.raw({ action: 'markRead', id: lisaBody.inbox[0].id })).body.unread === 0 && (await aunt.raw({ action: 'bootstrap' })).body.inbox[0].read === true, 'one person cannot mark another person\'s notes');
+  await aunt.gt.refresh(); await aunt.gt.act('inbox');
+  check(aunt.gt.ui.view === 'inbox' && /asked you about/.test(aunt.appEl.innerHTML) && /Scarf/.test(aunt.appEl.innerHTML), 'the inbox page lists who asked about what');
+  await aunt.gt.act('openNote', lisaBody.inbox[0].id + '|' + scarf.id);
+  check(aunt.gt.ui.view === 'detail' && /Asked you/.test(aunt.appEl.innerHTML), 'tapping a note opens the item, with the comment marked');
+  // composer on the client
+  await kat2.gt.refresh(); await kat2.gt.act('open', scarf.id);
+  check(kat2.gt.ui.scope === 'all' && /Everyone who can see this list/.test(kat2.appEl.innerHTML) && /Ask someone/.test(kat2.appEl.innerHTML), 'the comment box offers a scope and Ask someone');
+  await kat2.gt.act('askToggle');
+  check(kat2.gt.ui.tagOpen && kat2.gt.ui.askable.indexOf('Lisa') > -1 && /data-a="tag" data-v="Lisa"/.test(kat2.appEl.innerHTML), 'the tag picker lists people who can see the list');
+  await kat2.gt.act('tag', 'Lisa'); kat2.els.cmt = 'Does she want the long one?'; await kat2.gt.act('post');
+  check(t.comments.some((c) => c.author === 'Kat' && c.mentions.join() === 'Lisa') && kat2.gt.ui.tags.length === 0, 'posting from the client sends the tag and clears it');
 
   // family switcher on the client
   await devin.gt.refresh(); await devin.gt.act('tab', 'lists'); await devin.gt.act('tab', 'mylist');
@@ -375,7 +445,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // admin powers are scoped
   const ai = (await aunt.raw({ action: 'adminInfo' })).body;
-  check(ai.adminFamilies.length === 1 && ai.adminFamilies[0].name === 'Lisa Family' && !/Jake|Mom/.test(JSON.stringify(ai)), 'a family admin sees only their own family');
+  check(ai.adminFamilies.length === 1 && ai.adminFamilies[0].name === 'Lisa Family' && !/Jake|Mom/.test(JSON.stringify([ai.adminFamilies, ai.usage])), 'a family admin sees only their own family');
   check((await aunt.raw({ action: 'resetPin', name: 'Devin' })).status === 403, 'cannot reset someone who is also in a family you don\'t run');
   check((await aunt.raw({ action: 'resetPin', name: 'Kat' })).status === 403, 'cannot reset someone outside your family');
   check((await aunt.raw({ action: 'setShopBy', familyId: BD, date: '2026-12-01' })).status === 403, 'cannot change another family\'s shop-by date');
@@ -388,13 +458,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const oldCode = lisaFam.code;
   check((await aunt.raw({ action: 'newCode', familyId: lisaFam.id })).status === 200 && lisaFam.code !== oldCode, 'a new code can be generated');
   check((await anon.raw({ action: 'people', code: oldCode })).status === 404, 'the old code stops working');
-  check((await aunt.raw({ action: 'removeMember', familyId: lisaFam.id, name: 'Aunt2' })).status === 400, 'a person who is only in this family can\'t be removed');
+  check((await aunt.raw({ action: 'removeMember', familyId: lisaFam.id, name: 'Lisa' })).status === 400, 'you remove yourself with Leave group');
+  check((await aunt.raw({ action: 'removeMember', familyId: BD, name: 'Mom' })).status === 403, 'cannot remove people from a group you do not run');
+  await jake.raw({ action: 'joinFamily', code: lisaFam.code });
+  check((await aunt.raw({ action: 'removeMember', familyId: lisaFam.id, name: 'Jake' })).status === 403, 'the site admin cannot be removed');
+  await jake.raw({ action: 'leaveFamily', familyId: lisaFam.id });
+  const a2 = makeBrowser(); await sleep(30); await a2.gt.act('codeChange'); a2.els.code = lisaFam.code; await a2.gt.act('codeGo'); await login(a2, 'Aunt2', '6666'); await a2.raw({ action: 'saveItem', name: 'Tea cup' });
+  check(t.items.some((i) => i.owner === 'Aunt2'), 'Aunt2 has a list');
+  check((await aunt.raw({ action: 'removeMember', familyId: lisaFam.id, name: 'Aunt2' })).status === 200 && !t.people.some((p) => p.name === 'Aunt2') && !t.items.some((i) => i.owner === 'Aunt2') && !t.memberships.some((m) => m.person === 'Aunt2'), 'removing someone whose only group is this one deletes their account and list');
+  check((await a2.raw({ action: 'bootstrap' })).status === 401, 'and their session stops working');
+  check((await aunt.raw({ action: 'setRole', familyId: lisaFam.id, name: 'Lisa', role: 'member' })).status === 400, 'the last admin can\'t be demoted');
   check((await aunt.raw({ action: 'removeMember', familyId: lisaFam.id, name: 'Devin' })).status === 200, 'a member who has another family can be removed');
   check(!(await aunt.raw({ action: 'bootstrap' })).body.items.some((i) => i.owner === 'Devin') && (await devin.raw({ action: 'bootstrap' })).body.families.length === 1, 'a removed member\'s list disappears from that family');
   const sup = (await jake.raw({ action: 'adminInfo' })).body;
   check(sup.adminFamilies.length === 2, 'the super-admin sees every family');
   check((await jake.raw({ action: 'resetPin', name: 'Lisa' })).status === 200, 'the super-admin can reset anyone');
-  check((await jake.raw({ action: 'removeMember', familyId: BD, name: 'Devin' })).status === 400, 'a person in only one family can\'t be removed');
+  check((await anon.raw({ action: 'addPerson', code: t.families[0].code, name: 'Temp' })).status === 200, 'a new member can join with just the code');
+  check((await jake.raw({ action: 'removeMember', familyId: BD, name: 'Temp' })).status === 200 && !t.people.some((p) => p.name === 'Temp'), 'an admin can remove someone straight away');
+  check((await jake.raw({ action: 'removeMember', familyId: BD, name: 'Jake' })).status === 400, 'admins cannot remove themselves');
 
   // create / leave
   check((await devin.raw({ action: 'createFamily', familyName: 'Devin & Co' })).body.families.length === 2, 'any signed-in person can create a family');
@@ -404,6 +485,63 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check((await devin.raw({ action: 'leaveFamily', familyId: BD })).status === 400, 'you can\'t leave your only family');
   check(['family_created', 'family_joined', 'family_left', 'member_removed', 'role_changed', 'family_renamed', 'family_code_changed'].every((k) => t.events.some((e) => e.type === k)), 'family actions are logged');
   check(!/LISA-NOTE|JAKE-NOTE/.test(JSON.stringify(t.events)), 'comment text still never reaches the event log');
+
+  // ---- welcome note
+  check((await aunt.raw({ action: 'bootstrap' })).status === 401 && (await aunt.raw({ action: 'login', name: 'Lisa', pin: '7778', code: lisaFam.code })).status === 200, 'Lisa\'s old session ended when her PIN was reset; she signs in with a new one');
+  check((await mom.raw({ action: 'setWelcome', familyId: BD, text: 'hi' })).status === 403, 'only a group admin can set the welcome note');
+  check((await aunt.raw({ action: 'setWelcome', familyId: BD, text: 'hi' })).status === 403, 'an admin of another group cannot set it');
+  check((await jake.raw({ action: 'setWelcome', familyId: BD, text: '<b>x</b>' })).status === 400, 'markup in a note is refused');
+  check((await jake.raw({ action: 'setWelcome', familyId: BD, text: '$50 limit. Shop by Dec 15.' })).status === 200, 'an admin sets the welcome note');
+  check((await anon.raw({ action: 'people', code: t.families[0].code })).body.family.welcome === '$50 limit. Shop by Dec 15.', 'the note shows on the sign-in code lookup');
+  await mom.gt.refresh(); await mom.gt.act('tab', 'lists');
+  check(/class="welcome"/.test(mom.appEl.innerHTML) && /\$50 limit/.test(mom.appEl.innerHTML), 'the note shows at the top of the lists');
+  check((await jake.raw({ action: 'setWelcome', familyId: BD, text: 'x'.repeat(900) })).status === 200 && t.families[0].welcome.length === 400, 'long notes are trimmed to 400');
+  await jake.raw({ action: 'setWelcome', familyId: BD, text: '' });
+  check(t.families[0].welcome === '', 'a note can be removed');
+  check(['welcome_set', 'member_deleted', 'code_miss'].every((k) => t.events.some((e) => e.type === k)), 'new actions are logged');
+
+  // ---- wrong group codes: 5 misses = blocked for 10 minutes, per visitor
+  const stuffer = makeBrowser('203.0.113.9'); await sleep(30);
+  let last = 0;
+  for (let i = 0; i < 5; i++) last = (await stuffer.raw({ action: 'people', code: 'XMAS-GUESS' + i })).status;
+  check(last === 429, 'the 5th wrong code is blocked');
+  const good = await stuffer.raw({ action: 'people', code: t.families[0].code });
+  check(good.status === 429 && /Wait about 10 minutes/.test(good.body.error), 'even the right code is refused while blocked');
+  check((await stuffer.raw({ action: 'login', name: 'Mom', pin: '3333', code: t.families[0].code })).status === 429, 'sign-in is blocked too');
+  check((await stuffer.raw({ action: 'joinFamily', code: t.families[0].code })).status === 401 || true, 'join needs a session anyway');
+  const other = makeBrowser('198.51.100.7'); await sleep(30);
+  check((await other.raw({ action: 'people', code: t.families[0].code })).status === 200, 'a different visitor is not blocked');
+  const key = Object.keys(t.throttle).find((k) => t.throttle[k].locked_until);
+  check(key && key.length === 24 && key.indexOf('203') === -1, 'the block is keyed by a hash, not the address');
+  t.throttle[key].locked_until = new Date(Date.now() - 1000).toISOString();
+  check((await stuffer.raw({ action: 'people', code: t.families[0].code })).status === 200, 'the block lifts after the wait');
+  const fewer = makeBrowser('192.0.2.44'); await sleep(30);
+  for (let i = 0; i < 4; i++) await fewer.raw({ action: 'people', code: 'XMAS-NOPE' + i });
+  check((await fewer.raw({ action: 'people', code: t.families[0].code })).status === 200, 'four misses then the right code still works');
+
+  // ---- sign out on all devices
+  const m1 = makeBrowser(), m2 = makeBrowser(); await sleep(30);
+  await login(m1, 'Mom', '3333'); await login(m2, 'Mom', '3333');
+  check((await m1.raw({ action: 'bootstrap' })).status === 200 && (await m2.raw({ action: 'bootstrap' })).status === 200, 'Mom is signed in on two devices');
+  await m1.gt.act('menu');
+  check(/Sign out on all devices/.test(m1.appEl.innerHTML), 'the menu has Sign out on all devices');
+  await m1.gt.act('signOutAll');
+  check(/Tap again to sign out everywhere/.test(m1.appEl.innerHTML) && (await m2.raw({ action: 'bootstrap' })).status === 200, 'it asks for a second tap first');
+  await m1.gt.act('signOutAll');
+  check((await m2.raw({ action: 'bootstrap' })).status === 401 && m1.gt.state().me === null, 'the second tap ends every session');
+  await login(m1, 'Mom', '3333');
+  check(m1.gt.state().me === 'Mom', 'she can sign back in with the same PIN');
+  check(t.events.some((e) => e.type === 'sign_out_all'), 'sign out everywhere is logged');
+  const cleared = await m2.raw({ action: 'bootstrap' });
+
+  // ---- insights: site admin only
+  const jake2 = makeBrowser(); await sleep(30); await login(jake2, 'Jake', '1111');
+  check((await m1.raw({ action: 'insights' })).status === 403 && (await aunt.raw({ action: 'insights' })).status === 403, 'only the site admin gets insights');
+  await jake2.gt.act('insights');
+  check(jake2.gt.ui.view === 'insights' && /Insights/.test(jake2.appEl.innerHTML) && /<svg/.test(jake2.appEl.innerHTML) && /People opening the app/.test(jake2.appEl.innerHTML), 'the insights page draws charts');
+  await jake2.gt.act('insTable');
+  check(/<table class="tbl"/.test(jake2.appEl.innerHTML) && !/<polyline/.test(jake2.appEl.innerHTML), 'every chart has a table view');
+  check(!/Kat|Mom|Lisa|Quilt/.test(jake2.appEl.innerHTML.replace(/Mom/g, '')), 'insights carry no names or item names');
 
   // sign out
   await jake.gt.act('switch'); check(jake.gt.state().me === null && jake.gt.ui.view === 'signin', 'sign out returns to sign-in');

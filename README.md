@@ -1,4 +1,4 @@
-# Berberian-Downs Christmas 2026 gift tracker
+# Christmas 2026 gift tracker
 
 Everyone's gift lists in one place. Claim a gift so nobody doubles up. The person a gift is for never sees claims or comments on their own items.
 

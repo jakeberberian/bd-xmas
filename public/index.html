@@ -3,48 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Berberian-Downs Gift Tracker</title>
+<title>Christmas Gift Lists</title>
+<meta name="description" content="Share Christmas gift lists with your family and friends, and claim gifts without doubling up.">
+<meta name="theme-color" content="#1F4A38">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script defer src="/_vercel/insights/script.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: one phone-width column, stacked cards, sticky bottom tabs. Evergreen accent on a quiet neutral ground. */
+/* Layout idea: one phone-width column that opens up on a laptop. Porcelain ground, white pages, holly green for action,
+   berry only for warnings. Serif for titles, a humanist sans for everything you read or tap. Hairlines instead of shadows. */
 :root {
-  --bg: #F5F3EE;
+  --bg: #F6F6F3;
   --card: #FFFFFF;
-  --ink: #1B1F1D;
-  --muted: #5B635F;
-  --line: #DAD6CC;
-  --accent: #1D5A46;
-  --accent-text: #1D5A46;
+  --ink: #1A2420;
+  --muted: #5A6660;
+  --line: #D9DAD3;
+  --accent: #1F4A38;
+  --accent-text: #1F4A38;
   --on-accent: #FFFFFF;
-  --tint: #E3EFE9;
-  --chip: #E8E4DA;
-  --danger: #8A2431;
-  --danger-tint: #F8E4E1;
-  --shadow: 0 1px 2px rgba(27,31,29,.06);
-  --display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
-  --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --tint: #E8EEEA;
+  --chip: #ECEDE8;
+  --danger: #8C2F3A;
+  --danger-tint: #F6E7E8;
+  --shadow: none;
+  --display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --r: 8px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #131916; --card: #1C2420; --ink: #ECEFEA; --muted: #A3ADA6; --line: #33403A;
-    --accent: #2E7D63; --accent-text: #7DD3B0; --on-accent: #FFFFFF; --tint: #1F3A30; --chip: #2A332E;
-    --danger: #F08A94; --danger-tint: #3A1F23; --shadow: none; color-scheme: dark;
+    --bg: #121715; --card: #1A211E; --ink: #ECEFEA; --muted: #A3ADA6; --line: #303B36;
+    --accent: #2F7A5C; --accent-text: #8FD1B3; --on-accent: #FFFFFF; --tint: #1D3329; --chip: #252E2A;
+    --danger: #F09AA3; --danger-tint: #36202A; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #131916; --card: #1C2420; --ink: #ECEFEA; --muted: #A3ADA6; --line: #33403A;
-  --accent: #2E7D63; --accent-text: #7DD3B0; --on-accent: #FFFFFF; --tint: #1F3A30; --chip: #2A332E;
-  --danger: #F08A94; --danger-tint: #3A1F23; --shadow: none; color-scheme: dark;
+  --bg: #121715; --card: #1A211E; --ink: #ECEFEA; --muted: #A3ADA6; --line: #303B36;
+  --accent: #2F7A5C; --accent-text: #8FD1B3; --on-accent: #FFFFFF; --tint: #1D3329; --chip: #252E2A;
+  --danger: #F09AA3; --danger-tint: #36202A; color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.4; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--accent-text); }
@@ -52,23 +56,23 @@ a { color: var(--accent-text); }
 #app { max-width: 460px; min-height: 100vh; margin: 0 auto; display: flex; flex-direction: column; background: var(--bg); position: relative; }
 @media (min-width: 520px) { #app { border-left: 1px solid var(--line); border-right: 1px solid var(--line); } }
 .content { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 20px 16px 24px; }
-h1, h2 { margin: 0; font-family: var(--display); font-weight: 700; text-wrap: balance; }
-h1 { font-size: 28px; line-height: 1.1; }
-h2 { font-size: 18px; }
+h1, h2 { margin: 0; font-family: var(--display); font-weight: 600; text-wrap: balance; letter-spacing: -.005em; }
+h1 { font-size: 34px; line-height: 1.05; }
+h2 { font-size: 22px; line-height: 1.15; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; }
-.me-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 12px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 14px; font-weight: 500; }
+.me-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; font-weight: 500; }
 .avatar { width: 32px; height: 32px; border-radius: 16px; background: var(--chip); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex: 0 0 auto; }
 .avatar.on { background: var(--accent); color: var(--on-accent); }
-.menu { position: absolute; right: 0; top: 52px; z-index: 5; width: 250px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; }
+.menu { position: absolute; right: 0; top: 52px; z-index: 5; width: 250px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; }
 .menu button { min-height: 44px; padding: 0 12px; border: none; background: none; text-align: left; border-radius: 10px; font-size: 15px; }
 .menu button:hover { background: var(--chip); }
 .menu .foot { padding: 8px 12px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 4px; }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; }
-.chip { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 15px; font-weight: 500; }
+.chip { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 15px; font-weight: 500; }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-.card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--shadow); }
+.card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: var(--shadow); }
 .card .title { padding: 0; border: none; background: none; text-align: left; font-size: 16px; font-weight: 600; line-height: 1.25; }
 .specs, .notes { font-size: 14px; white-space: pre-line; }
 .specs { color: var(--ink); }
@@ -76,39 +80,39 @@ h2 { font-size: 18px; }
 .price { font-size: 14px; font-weight: 600; }
 .links { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
-.pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--chip); font-size: 14px; font-weight: 600; }
+.pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 6px; background: var(--chip); font-size: 14px; font-weight: 600; }
 .pill.mine { background: var(--accent); color: var(--on-accent); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--accent-text); background: var(--card); color: var(--accent-text); font-size: 14px; font-weight: 600; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1.5px solid var(--accent-text); background: var(--card); color: var(--accent-text); font-size: 14px; font-weight: 600; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn.block { width: 100%; min-height: 52px; border-radius: 14px; font-size: 16px; }
+.btn.block { width: 100%; min-height: 52px; border-radius: 8px; font-size: 16px; }
 .btn.quiet { border-color: transparent; background: none; color: var(--muted); font-weight: 500; padding: 0 8px; }
 .btn.danger { border-color: transparent; background: none; color: var(--danger); }
 .cbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border: none; background: none; font-size: 14px; color: var(--muted); }
 .also { font-size: 13px; color: var(--muted); }
-.banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--tint); color: var(--ink); font-size: 14px; }
+.banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 14px; }
 .banner svg { flex: 0 0 auto; margin-top: 1px; color: var(--accent-text); }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label, .lbl { font-size: 14px; font-weight: 600; }
-.input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 16px; }
+.input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 16px; }
 textarea.input { resize: vertical; line-height: 1.4; }
 .err { padding: 10px 12px; border-radius: 10px; background: var(--danger-tint); color: var(--danger); font-size: 14px; font-weight: 500; }
 .names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.name-btn { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-size: 16px; font-weight: 500; text-align: left; }
+.name-btn { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 16px; font-weight: 500; text-align: left; }
 .name-btn[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--tint); font-weight: 600; }
 .nav { position: sticky; bottom: 0; display: flex; border-top: 1px solid var(--line); background: var(--card); padding: 6px 12px calc(10px + env(safe-area-inset-bottom)); }
 .nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border: none; background: none; font-size: 13px; font-weight: 500; color: var(--muted); }
 .nav button[aria-current="page"] { color: var(--accent-text); font-weight: 600; }
 .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.seg button { min-height: 44px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 13px; font-weight: 500; line-height: 1.2; }
+.seg button { min-height: 44px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 13px; font-weight: 500; line-height: 1.2; }
 .seg button[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--tint); font-weight: 600; }
-.panel { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.panel { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .who { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; }
-.comment { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.comment { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .comment .meta { font-size: 13px; font-weight: 600; }
 .comment .meta span { font-weight: 400; color: var(--muted); }
 .comment p { margin: 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .reacts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.react { min-width: 44px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); font-size: 14px; }
+.react { min-width: 44px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; }
 .react[aria-pressed="true"] { border-color: var(--accent); background: var(--tint); font-weight: 600; }
 .linkrow { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 6px; align-items: center; }
 .linkrow .input { min-height: 44px; padding: 8px 10px; font-size: 14px; }
@@ -130,38 +134,84 @@ body.is-dragging { user-select: none; -webkit-user-select: none; }
 .split-body { display: flex; flex-direction: column; gap: 14px; }
 .sort-note { font-size: 13px; color: var(--muted); margin-top: -6px; }
 /* shopping, countdown, admin */
-.countdown { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--tint); font-size: 14px; font-weight: 600; }
+.countdown { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 10px 14px; border-radius: 8px; background: var(--tint); font-size: 14px; font-weight: 600; }
 .countdown .sub { font-weight: 400; color: var(--muted); }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.stat { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: var(--chip); min-width: 0; }
-.stat b { font-family: var(--display); font-size: 20px; line-height: 1.1; overflow-wrap: anywhere; }
+.stat { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 8px; background: var(--chip); min-width: 0; }
+.stat b { font-family: var(--display); font-size: 24px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
 .stat span { font-size: 12px; color: var(--muted); }
 .stat.over b { color: var(--danger); }
 .bar { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
 .bar > div { height: 100%; background: var(--accent); border-radius: 4px; }
 .bar.over > div { background: var(--danger); }
 .seg4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.seg4 button { min-height: 44px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 13px; font-weight: 500; line-height: 1.15; }
+.seg4 button { min-height: 44px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 13px; font-weight: 500; line-height: 1.15; }
 .seg4 button[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--tint); font-weight: 600; }
 .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .inline-form .input { flex: 1; min-width: 120px; }
 .amt-row { display: flex; align-items: center; gap: 8px; }
 .amt-row .input { width: 120px; min-height: 44px; padding: 8px 10px; font-size: 15px; }
-.person-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
-.badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 12px; background: var(--chip); font-size: 12px; font-weight: 600; }
+.person-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 6px; background: var(--chip); font-size: 12px; font-weight: 600; }
 .badge.warn { background: var(--danger-tint); color: var(--danger); }
+
+/* groups batch */
+.topbar { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.topbar .right { display: flex; align-items: center; gap: 8px; }
+.bell { position: relative; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+.bell .dot { position: absolute; top: 5px; right: 5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.welcome { padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--tint); border-radius: 0 8px 8px 0; font-family: var(--display); font-size: 19px; line-height: 1.3; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.welcome .by { display: block; margin-top: 4px; font-family: var(--body); font-size: 12px; font-weight: 400; color: var(--muted); }
+.title-rule { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 2px; }
+.title-rule i { display: block; height: 1px; background: var(--accent); }
+.title-rule i + i { background: var(--line); }
+.brand { font-family: var(--display); font-size: 46px; line-height: .98; font-weight: 700; margin: 0; }
+.brand small { display: block; margin-top: 10px; font-size: 20px; font-style: italic; font-weight: 500; color: var(--muted); }
+.comment.tagged { border-left: 3px solid var(--accent); }
+.comment .ask { font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.comment .scope { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+.composer { display: flex; flex-direction: column; gap: 8px; }
+.tagpick { display: flex; flex-wrap: wrap; gap: 6px; }
+.tagpick .chip { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.seg2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.seg2 button { min-height: 44px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 13px; font-weight: 500; line-height: 1.2; }
+.seg2 button[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--tint); font-weight: 600; }
+.note-item { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); text-align: left; }
+.note-item.unread { border-left: 3px solid var(--accent); }
+.note-item .snip { font-size: 15px; overflow-wrap: anywhere; }
+.nav button[aria-current="page"] { box-shadow: inset 0 2px 0 var(--accent); }
+@media (min-width: 900px) { .nav button[aria-current="page"] { box-shadow: none; } }
+/* insights */
+.fig { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.fig h2 { font-size: 20px; }
+.fig svg { width: 100%; height: auto; display: block; overflow: visible; }
+.fig text { font-family: var(--body); font-size: 11px; fill: var(--muted); }
+.fig .grid { stroke: var(--line); stroke-width: 1; }
+.fig .area { fill: var(--accent); opacity: .12; }
+.fig .ln { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.fig .bar-m { fill: var(--accent); }
+.fig .hit { fill: transparent; }
+.fig .hit:hover { fill: var(--accent); opacity: .08; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.hbar { display: grid; grid-template-columns: minmax(0, 150px) 1fr; gap: 10px; align-items: center; font-size: 14px; }
+.hbar .track { height: 12px; background: var(--chip); border-radius: 4px; }
+.hbar .track > div { height: 100%; background: var(--accent); border-radius: 4px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th, .tbl td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); font-weight: 400; }
+.tbl td:last-child, .tbl th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+#tip { position: fixed; z-index: 20; pointer-events: none; padding: 6px 10px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1.3; max-width: 220px; display: none; }
 /* desktop / laptop layout */
 @media (min-width: 900px) {
   #app { max-width: 1080px; }
   .content { padding: 28px 36px 40px; gap: 18px; }
   .content.narrow { max-width: 680px; width: 100%; margin: 0 auto; }
   .nav { order: -1; position: sticky; top: 0; z-index: 6; bottom: auto; justify-content: flex-start; gap: 6px; padding: 8px 32px; border-top: none; border-bottom: 1px solid var(--line); }
-  .nav button { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 15px; }
+  .nav button { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 15px; }
   .nav button[aria-current="page"] { background: var(--tint); }
   .split-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 32px; align-items: start; }
   .split-body .chips { flex-direction: column; overflow: visible; position: sticky; top: 76px; }
-  .split-body .chip { width: 100%; text-align: left; border-radius: 14px; }
+  .split-body .chip { width: 100%; text-align: left; border-radius: 8px; }
   .cards.wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
   .menu { right: 0; }
   .names { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -182,10 +232,10 @@ var MODES = [
   { id: 'group', short: 'Group gift', long: 'Group gift (going in together)' }
 ];
 
-var ui = { view: 'signin', selName: null, err: '', person: null, itemId: null, form: null, menu: false, adding: false, confirmRemove: false, budgetEdit: null, confirmKey: null, usage: null, adminData: null, tipHidden: false, code: null, familyName: '', signinMode: '', family: null, note: '' };
+var ui = { view: 'signin', selName: null, err: '', person: null, itemId: null, form: null, menu: false, adding: false, confirmRemove: false, budgetEdit: null, confirmKey: null, usage: null, adminData: null, tipHidden: false, code: null, familyName: '', signinMode: '', family: null, note: '', welcome: '', scope: 'all', tags: [], tagOpen: false, askable: [], draft: '', insights: null, insTable: false };
 try { ui.code = localStorage.getItem('bdx_code') || null; ui.family = localStorage.getItem('bdx_fam') || null; } catch (e) {}
 function storeCode(c) { try { if (c) localStorage.setItem('bdx_code', c); else localStorage.removeItem('bdx_code'); } catch (e) {} }
-var state = { me: null, people: [], items: [], families: [], shop: { claims: {}, budgets: {} }, admin: false };
+var state = { me: null, people: [], items: [], families: [], shop: { claims: {}, budgets: {} }, admin: false, superAdmin: false, inbox: [], unread: 0 };
 var busy = false;
 var dragging = false;
 function devInfo() {
@@ -206,6 +256,7 @@ var ICON = {
   gift: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="16" height="10" rx="1.5"/><path d="M2 6h18v3H2zM11 6v13M11 6c-1-3-5-3.5-5-1.5S9 6 11 6zm0 0c1-3 5-3.5 5-1.5S13 6 11 6z"/></svg>',
   list: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h12v14H5zM8 8.5h6M8 12h6M8 15.5h3"/></svg>',
   cart: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h2.7l2 10h9.6l1.9-7.5H6"/><circle cx="8.5" cy="17.5" r="1.3"/><circle cx="16" cy="17.5" r="1.3"/></svg>',
+  bell: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a5 5 0 0110 0c0 4 1.5 5.5 1.5 5.5h-13S5 12 5 8zM8.2 16.5a2 2 0 003.6 0"/></svg>',
   eyeoff: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z"/><circle cx="10" cy="10" r="2.5"/><path d="M3 17L17 3"/></svg>'
 };
 
@@ -230,7 +281,7 @@ function initial(n) { return esc(String(n).charAt(0).toUpperCase()); }
 function canClaim(it) {
   var me = state.me;
   if (it.owner === me || it.removed || it.claims.indexOf(me) > -1) return false;
-  return it.mode === 'one' ? it.claims.length === 0 : true;
+  return it.mode === 'one' ? (it.claims.length + (it.others || 0)) === 0 : true;
 }
 var STATUS = [{ id: 'planned', label: 'To buy' }, { id: 'bought', label: 'Bought' }, { id: 'wrapped', label: 'Wrapped' }, { id: 'given', label: 'Given' }];
 // "$30-40" counts as 40, so totals lean safe.
@@ -280,14 +331,14 @@ function activeFam() {
   for (var i = 0; i < f.length; i++) if (f[i].id === ui.family) return f[i];
   return f[0] || null;
 }
-// Comments belong to one family. Show the active one when the owner is in it, else the first family you share.
+// "Just my group" posts go to one group you share with the owner: the active one when the owner is in it.
 function commentFam(it) {
   var af = activeFam(), f = state.families || [];
   if (af && af.members.indexOf(it.owner) > -1) return af.id;
   for (var i = 0; i < f.length; i++) if (f[i].members.indexOf(it.owner) > -1) return f[i].id;
   return null;
 }
-function commentsFor(it) { var id = commentFam(it); return it.comments.filter(function (c) { return c.fam === id; }); }
+function commentsFor(it) { return it.comments || []; }
 function famName(id) { var f = state.families || []; for (var i = 0; i < f.length; i++) if (f[i].id === id) return f[i].name; return ''; }
 function modeName(id) { for (var i = 0; i < MODES.length; i++) if (MODES[i].id === id) return MODES[i]; return MODES[0]; }
 
@@ -298,14 +349,18 @@ function topbar(title) {
   var menu = '';
   if (ui.menu) {
     menu = '<div class="menu" role="menu">' +
-      '<button type="button" role="menuitem" data-a="families">Families</button>' +
+      '<button type="button" role="menuitem" data-a="families">Groups</button>' +
       (state.admin ? '<button type="button" role="menuitem" data-a="admin">Admin</button>' : '') +
+      (state.superAdmin ? '<button type="button" role="menuitem" data-a="insights">Insights</button>' : '') +
       '<button type="button" role="menuitem" data-a="switch">Switch person</button>' +
+      '<button type="button" role="menuitem" data-a="signOutAll">' + (ui.confirmKey === 'signall' ? 'Tap again to sign out everywhere' : 'Sign out on all devices') + '</button>' +
       '<div class="foot">Signed in as ' + esc(me) + '. Switch person signs you out on this device.</div></div>';
   }
-  return '<div class="topbar"><h1>' + esc(title) + '</h1>' +
+  var un = state.unread || 0;
+  return '<div class="topbar"><h1>' + esc(title) + '</h1><div class="right">' +
+    '<button type="button" class="bell" data-a="inbox" aria-label="Inbox' + (un ? ', ' + un + ' unread' : '') + '">' + ICON.bell + (un ? '<span class="dot" aria-hidden="true">' + (un > 9 ? '9+' : un) + '</span>' : '') + '</button>' +
     '<button type="button" class="me-btn" data-a="menu" aria-haspopup="menu" aria-expanded="' + (ui.menu ? 'true' : 'false') + '">' + esc(me) +
-    '<span class="avatar on">' + initial(me) + '</span></button>' + menu + '</div>';
+    '<span class="avatar on">' + initial(me) + '</span></button></div>' + menu + '</div>';
 }
 function nav(active) {
   return '<nav class="nav" aria-label="Main">' +
@@ -325,26 +380,26 @@ function detailsHTML(it) {
     (it.notes ? '<div class="notes">' + esc(it.notes) + '</div>' : '') + linksHTML(it);
 }
 
+var BRAND = '<div class="hero"><h1 class="brand">Christmas Gift Lists<small>2026</small></h1><div class="title-rule" aria-hidden="true"><i></i><i></i></div></div>';
 function viewCode() {
-  return '<main class="content narrow" style="padding-top:48px">' +
-    '<div class="hero"><div class="eyebrow">Gift lists</div><h1 style="font-size:40px">Christmas<br>2026</h1>' +
-    '<p style="margin:4px 0 0;color:var(--muted)">Enter your family code to find your name. Don\'t have a code? Start a new family.</p></div>' +
-    '<div class="field"><label for="code">Family code</label>' +
+  return '<main class="content narrow" style="padding-top:48px">' + BRAND +
+    '<p style="margin:0;color:var(--muted)">Enter your group code to find your name. Don\'t have a code? Start a new group.</p>' +
+    '<div class="field"><label for="code">Group code</label>' +
     '<input id="code" class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XMAS-ABC123" style="letter-spacing:.08em"></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
     '<div class="spacer"></div><button type="button" class="btn primary block" data-a="codeGo">Continue</button>' +
-    '<button type="button" class="btn block" data-a="startMode">Start a new family</button></main>';
+    '<button type="button" class="btn block" data-a="startMode">Start a new group</button></main>';
 }
 function viewStart() {
   return '<main class="content narrow" style="padding-top:32px">' +
     '<button type="button" class="back" data-a="startBack">' + ICON.back + 'Back</button>' +
-    '<div class="hero"><h1>Start a family</h1><p style="margin:4px 0 0;color:var(--muted)">You become its admin. You will get a code to send to the people you want to invite.</p></div>' +
-    '<div class="field"><label for="fam-name">Family name</label><input id="fam-name" class="input" type="text" maxlength="40" autocomplete="off" placeholder="e.g. The Smiths"></div>' +
+    '<div class="hero"><h1>Start a group</h1><p style="margin:4px 0 0;color:var(--muted)">You become its admin. You will get a code to send to the people you want to invite. Anyone with the code can join, and you can remove people any time.</p></div>' +
+    '<div class="field"><label for="fam-name">Group name</label><input id="fam-name" class="input" type="text" maxlength="40" autocomplete="off" placeholder="e.g. The Smiths, Cousins, Book club"></div>' +
     '<div class="field"><label for="st-name">Your name</label><input id="st-name" class="input" type="text" maxlength="30" autocomplete="off" placeholder="Use a last initial if it is common"></div>' +
     '<div class="field"><label for="st-pin">Pick a 4-digit PIN</label><input id="st-pin" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="letter-spacing:.4em;font-size:20px">' +
     '<div class="small muted">It is just a spoiler guard, not a bank password.</div></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
-    '<div class="spacer"></div><button type="button" class="btn primary block" data-a="startFamily">Create family</button></main>';
+    '<div class="spacer"></div><button type="button" class="btn primary block" data-a="startFamily">Create group</button></main>';
 }
 function viewSignin() {
   if (ui.signinMode === 'start') return viewStart();
@@ -362,10 +417,11 @@ function viewSignin() {
       '<div style="display:flex;gap:8px"><button type="button" class="btn primary" data-a="addPerson">Add person</button>' +
       '<button type="button" class="btn quiet" data-a="toggleAdd">Cancel</button></div></div>'
     : '<button type="button" class="btn quiet" style="align-self:flex-start;color:var(--accent-text)" data-a="toggleAdd">+ Someone missing? Add a person</button>';
-  return '<main class="content narrow" style="padding-top:48px">' +
-    '<div class="hero"><div class="eyebrow">' + esc(ui.familyName || 'Family') + '</div><h1 style="font-size:40px">Christmas<br>2026</h1>' +
+  return '<main class="content narrow" style="padding-top:48px">' + BRAND +
+    '<div class="hero"><h2>' + esc(ui.familyName || 'Your group') + '</h2>' +
+    (ui.welcome ? '<div class="welcome">' + esc(ui.welcome) + '</div>' : '') +
     '<p style="margin:4px 0 0;color:var(--muted)">Everyone\'s lists in one place. Claim a gift so nobody doubles up. The person it\'s for never sees the claim.</p>' +
-    '<button type="button" class="btn quiet" style="align-self:flex-start;padding:0" data-a="codeChange">Not your family? Use a different code</button></div>' +
+    '<button type="button" class="btn quiet" style="align-self:flex-start;padding:0" data-a="codeChange">Not your group? Use a different code</button></div>' +
     '<div class="field"><div class="lbl">Who\'s looking?</div><div class="names">' + names + '</div>' + addBox + '</div>' +
     '<div class="field"><label for="pin">Your PIN</label>' +
     '<input id="pin" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="letter-spacing:.4em;font-size:20px">' +
@@ -375,9 +431,15 @@ function viewSignin() {
     '</main>';
 }
 
+function alsoText(names, anon) {
+  var parts = names.slice();
+  if (anon) parts.push(anon === 1 ? 'someone from another group' : anon + ' people from other groups');
+  return parts.join(', ');
+}
 function statusHTML(it) {
   var me = state.me, mine = it.claims.indexOf(me) > -1;
   var others = it.claims.filter(function (n) { return n !== me; });
+  var anon = it.others || 0;
   var main = '', sub = '';
   if (it.removed) {
     return '<div class="row"><span class="pill">Removed by ' + esc(it.owner) + '</span><button type="button" class="btn" data-a="dismiss" data-v="' + it.id + '">Dismiss</button></div>' +
@@ -387,15 +449,15 @@ function statusHTML(it) {
     var label = it.mode === 'group' ? "You're in" : it.mode === 'several' ? "You're getting one" : "You're getting this";
     main = '<span><span class="pill mine">' + ICON.check + label + '</span> <button type="button" class="btn quiet" data-a="unclaim" data-v="' + it.id + '">Undo</button></span>';
   } else if (canClaim(it)) {
-    var cl = it.mode === 'group' ? (it.claims.length ? 'Join in' : "I'm in on this") : it.mode === 'several' ? "I'll get one" : "I'm getting this";
+    var cl = it.mode === 'group' ? ((others.length || anon) ? 'Join in' : "I'm in on this") : it.mode === 'several' ? "I'll get one" : "I'm getting this";
     main = '<button type="button" class="btn" data-a="claim" data-v="' + it.id + '">' + cl + '</button>';
   } else {
-    main = '<span class="pill">' + ICON.user + esc(it.claims[0]) + "'s getting this</span>";
+    main = '<span class="pill">' + ICON.user + (others.length ? esc(others[0]) + "'s getting this" : 'Someone from another group is getting this') + '</span>';
   }
-  if (others.length && !(it.mode === 'one' && !mine)) {
-    sub = '<div class="also">' + (it.mode === 'group' ? 'Going in together: ' : mine ? 'Also: ' : 'Also getting one: ') + esc(others.join(', ')) + '</div>';
+  if ((others.length || anon) && !(it.mode === 'one' && !mine)) {
+    sub = '<div class="also">' + (it.mode === 'group' ? 'Going in together: ' : mine ? 'Also: ' : 'Also getting one: ') + esc(alsoText(others, anon)) + '</div>';
   }
-  if (!others.length && !mine && it.mode !== 'one') {
+  if (!others.length && !anon && !mine && it.mode !== 'one') {
     sub = '<div class="also">' + (it.mode === 'group' ? 'Group gift: more than one person can join.' : 'Several people can each get one.') + '</div>';
   }
   var cc = commentsFor(it).length;
@@ -420,12 +482,12 @@ function viewLists() {
   if (!items.length) cards = '<div class="panel muted">' + esc(sel) + ' has not added anything yet.</div>';
   var tip = tipVisible() ? '<div class="banner"><div>Tip: add this to your home screen so it opens like an app. On iPhone tap Share, then Add to Home Screen. On Android open the browser menu, then Add to Home screen.</div><button type="button" class="btn quiet" data-a="tipHide">Got it</button></div>' : '';
   if (!others.length) {
-    return '<main class="content">' + topbar('Everyone\'s lists') + errBanner() + countdownHTML() + famChips() + tip +
-      '<div class="panel"><h2>Just you so far</h2><div class="muted">Nobody else is in ' + esc(af ? af.name : 'this family') + ' yet. Send them the family code' + (af ? ': <b style="letter-spacing:.06em;color:var(--ink)">' + esc(af.code) + '</b>' : '.') + '</div>' +
+    return '<main class="content">' + topbar('Gift lists') + errBanner() + countdownHTML() + famChips() + welcomeHTML(af) + tip +
+      '<div class="panel"><h2>Just you so far</h2><div class="muted">Nobody else is in ' + esc(af ? af.name : 'this group') + ' yet. Send them the group code' + (af ? ': <b style="letter-spacing:.06em;color:var(--ink)">' + esc(af.code) + '</b>' : '.') + '</div>' +
       (ui.note ? '<div class="banner"><div>' + esc(ui.note) + '</div></div>' : '') +
       (af ? '<button type="button" class="btn primary" style="align-self:flex-start" data-a="copyInvite" data-v="' + esc(af.id) + '">Copy invite</button>' : '') + '</div></main>' + nav('lists');
   }
-  return '<main class="content">' + topbar('Everyone\'s lists') + errBanner() + countdownHTML() + famChips() + tip +
+  return '<main class="content">' + topbar('Gift lists') + errBanner() + countdownHTML() + famChips() + welcomeHTML(af) + tip +
     '<div class="split-body"><div class="chips" role="group" aria-label="Whose list">' + chips + '</div>' +
     '<section style="display:flex;flex-direction:column;gap:14px;min-width:0">' +
     '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2>' + esc(sel) + '\'s list</h2>' +
@@ -491,11 +553,12 @@ function viewShop() {
   return '<main class="content">' + topbar('My shopping') + errBanner() + countdownHTML() + famChips() + summary + sections + '</main>' + nav('shop');
 }
 
+function welcomeHTML(f) { return f && f.welcome ? '<div class="welcome">' + esc(f.welcome) + '<span class="by">Note for ' + esc(f.name) + '</span></div>' : ''; }
 function famChips() {
   var fs = state.families || [];
   if (fs.length < 2) return '';
   var af = activeFam();
-  return '<div class="chips" role="group" aria-label="Family">' + fs.map(function (f) {
+  return '<div class="chips" role="group" aria-label="Group">' + fs.map(function (f) {
     return '<button type="button" class="chip" data-a="fam" data-v="' + esc(f.id) + '" aria-pressed="' + (!!af && af.id === f.id) + '">' + esc(f.name) + '</button>';
   }).join('') + '</div>';
 }
@@ -510,17 +573,17 @@ function viewFamilies() {
     return '<div class="person-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:17px">' + esc(f.name) + '</b>' +
       '<span class="badge">' + (f.role === 'admin' ? 'Admin' : 'Member') + '</span></div>' +
       '<div class="small muted">' + members + '</div>' +
-      '<div class="small">Family code: <b style="letter-spacing:.06em">' + esc(f.code) + '</b></div>' +
+      '<div class="small">Group code: <b style="letter-spacing:.06em">' + esc(f.code) + '</b></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="copyInvite" data-v="' + esc(f.id) + '">Copy invite</button>' +
-      (fs.length > 1 ? confirmBtn('leave:' + f.id, 'Leave family', 'Tap again to leave', 'leaveFamily', f.id) : '') + '</div></div>';
+      (fs.length > 1 ? confirmBtn('leave:' + f.id, 'Leave group', 'Tap again to leave', 'leaveFamily', f.id) : '') + '</div></div>';
   }).join('');
   return '<main class="content narrow"><button type="button" class="back" data-a="tab" data-v="lists">' + ICON.back + 'Back</button>' +
-    '<h1>Families</h1>' + errBanner() + (ui.note ? '<div class="banner"><div>' + esc(ui.note) + '</div></div>' : '') +
-    '<div class="small muted">Your own list shows up in every family you belong to. Claims are shared between families so a gift is only bought once. Comments stay inside the family they were written in.</div>' + cards +
-    '<div class="panel"><h2>Join another family</h2><div class="inline-form"><label for="join-code" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Family code</label>' +
+    '<h1>Groups</h1>' + errBanner() + (ui.note ? '<div class="banner"><div>' + esc(ui.note) + '</div></div>' : '') +
+    '<div class="small muted">Your own list shows up in every group you belong to. A claim is only shown by name to people who share a group with you, so a gift is bought once without exposing anyone. Comments go to everyone who can see the list, or just one group if you choose.</div>' + cards +
+    '<div class="panel"><h2>Join another group</h2><div class="inline-form"><label for="join-code" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Group code</label>' +
     '<input id="join-code" class="input" type="text" autocomplete="off" autocapitalize="characters" placeholder="XMAS-ABC123"><button type="button" class="btn primary" data-a="joinFamily">Join</button></div></div>' +
-    '<div class="panel"><h2>Start a new family</h2><div class="inline-form"><label for="new-fam" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Family name</label>' +
-    '<input id="new-fam" class="input" type="text" maxlength="40" autocomplete="off" placeholder="Family name"><button type="button" class="btn primary" data-a="createFamily">Create</button></div></div></main>';
+    '<div class="panel"><h2>Start a new group</h2><div class="inline-form"><label for="new-fam" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Group name</label>' +
+    '<input id="new-fam" class="input" type="text" maxlength="40" autocomplete="off" placeholder="Group name"><button type="button" class="btn primary" data-a="createFamily">Create</button></div></div></main>';
 }
 function viewAdmin() {
   if (!state.admin) { ui.view = 'lists'; return viewLists(); }
@@ -530,24 +593,31 @@ function viewAdmin() {
     var members = f.members.map(function (m) {
       var u = use[m.name] || {};
       var locked = u.locked_until && new Date(u.locked_until).getTime() > Date.now();
+      var only = m.families < 2;
+      var canRemove = m.name !== state.me && !m.site;
       return '<div class="person-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">' + esc(m.name) + '</b>' +
         '<span>' + (m.role === 'admin' ? '<span class="badge">Admin</span> ' : '') + (u.has_pin ? '<span class="badge">Has a PIN</span>' : '<span class="badge warn">Never signed in</span>') + (locked ? ' <span class="badge warn">Locked</span>' : '') + '</span></div>' +
         '<div class="small muted">' + (u.last_seen ? 'Last seen ' + esc(fmtAgo(u.last_seen)) : 'Has not opened it yet') + ' · ' + (u.active_days || 0) + ' active ' + ((u.active_days || 0) === 1 ? 'day' : 'days') + ' · ' + (u.logins || 0) + ' sign-ins</div>' +
-        '<div class="small muted">' + (u.wrong_pins || 0) + ' wrong PINs · ' + (u.lockouts || 0) + ' lockouts · list: ' + (u.items || 0) + ((u.items || 0) === 1 ? ' item, ' : ' items, ') + (u.unclaimed || 0) + ' unclaimed' + (m.families > 1 ? ' · in ' + m.families + ' families' : '') + '</div>' +
+        '<div class="small muted">' + (u.wrong_pins || 0) + ' wrong PINs · ' + (u.lockouts || 0) + ' lockouts · list: ' + (u.items || 0) + ((u.items || 0) === 1 ? ' item, ' : ' items, ') + (u.unclaimed || 0) + ' unclaimed' + (m.families > 1 ? ' · in ' + m.families + ' groups' : '') + '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' + confirmBtn('reset:' + m.name, 'Reset PIN', 'Tap again to reset', 'resetPin', m.name) +
         (locked ? '<button type="button" class="btn" data-a="unlock" data-v="' + esc(m.name) + '">Unlock</button>' : '') +
         '<button type="button" class="btn quiet" data-a="setRole" data-v="' + esc(f.id) + '|' + esc(m.name) + '|' + (m.role === 'admin' ? 'member' : 'admin') + '">' + (m.role === 'admin' ? 'Make member' : 'Make admin') + '</button>' +
-        (m.name !== state.me ? confirmBtn('rm:' + f.id + '|' + m.name, 'Remove', 'Tap again to remove', 'removeMember', f.id + '|' + m.name, ' danger') : '') + '</div></div>';
+        (canRemove ? confirmBtn('rm:' + f.id + '|' + m.name, only ? 'Delete account' : 'Remove from group', only ? 'Tap again. Their account and list are deleted' : 'Tap again to remove', 'removeMember', f.id + '|' + m.name, ' danger') : '') + '</div></div>';
     }).join('');
     return '<div class="panel"><h2>' + esc(f.name) + '</h2>' +
-      '<div class="inline-form"><label class="sr" for="rename-' + esc(f.id) + '" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Family name</label><input id="rename-' + esc(f.id) + '" class="input" type="text" maxlength="40" value="' + esc(f.name) + '">' +
+      '<div class="inline-form"><label class="sr" for="rename-' + esc(f.id) + '" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Group name</label><input id="rename-' + esc(f.id) + '" class="input" type="text" maxlength="40" value="' + esc(f.name) + '">' +
       '<button type="button" class="btn" data-a="renameFamily" data-v="' + esc(f.id) + '">Rename</button></div>' +
-      '<div class="small">Family code: <b style="letter-spacing:.06em">' + esc(f.code) + '</b></div>' +
+      '<div class="small">Group code: <b style="letter-spacing:.06em">' + esc(f.code) + '</b></div>' +
+      '<div class="small muted">Anyone with the code can join. If it gets out, make a new one and remove anyone who should not be here.</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' + confirmBtn('code:' + f.id, 'Make a new code', 'Tap again. The old code stops working', 'newCode', f.id) + '</div>' +
-      '<div class="lbl" style="margin-top:6px">Shop-by date</div><div class="small muted">Shows under the Christmas countdown for this family.</div>' +
+      '<div class="lbl" style="margin-top:6px">Welcome note</div><div class="small muted">Shown at the top of the lists and on the sign-in screen for this group. House rules, a gift limit, where to meet.</div>' +
+      '<label for="welcome-' + esc(f.id) + '" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Welcome note</label>' +
+      '<textarea id="welcome-' + esc(f.id) + '" class="input" rows="3" maxlength="400" placeholder="e.g. $50 limit per person. Shop by Dec 15.">' + esc(f.welcome || '') + '</textarea>' +
+      '<div style="display:flex;gap:8px"><button type="button" class="btn primary" data-a="welcomeSave" data-v="' + esc(f.id) + '">Save note</button>' + (f.welcome ? '<button type="button" class="btn quiet" data-a="welcomeClear" data-v="' + esc(f.id) + '">Remove note</button>' : '') + '</div>' +
+      '<div class="lbl" style="margin-top:6px">Shop-by date</div><div class="small muted">Shows under the Christmas countdown for this group.</div>' +
       '<div class="inline-form"><label for="shopby-' + esc(f.id) + '" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Shop-by date</label><input id="shopby-' + esc(f.id) + '" class="input" type="date" value="' + esc(f.shopBy) + '">' +
       '<button type="button" class="btn primary" data-a="shopBySave" data-v="' + esc(f.id) + '">Save</button>' + (f.shopBy ? '<button type="button" class="btn quiet" data-a="shopByClear" data-v="' + esc(f.id) + '">Remove</button>' : '') + '</div>' +
-      '<div class="lbl" style="margin-top:6px">People</div><div class="small muted">Reset PIN: they pick a new one next time they sign in. A person in more than one family can only be reset by an admin of all their families.</div>' + members + '</div>';
+      '<div class="lbl" style="margin-top:6px">People</div><div class="small muted">Reset PIN: they pick a new one next time and are signed out everywhere. A group can have more than one admin. Someone who is only in this group is deleted, with their list, when removed. A person in more than one group can only have their PIN reset by an admin of all their groups.</div>' + members + '</div>';
   }).join('');
   return '<main class="content narrow"><button type="button" class="back" data-a="tab" data-v="lists">' + ICON.back + 'Back</button>' +
     '<h1>Admin</h1>' + errBanner() + cards + '</main>';
@@ -557,14 +627,15 @@ function viewDetail() {
   var it = getItem(ui.itemId), me = state.me;
   if (!it || it.owner === me) { ui.view = 'lists'; return viewLists(); }
   var mine = it.claims.indexOf(me) > -1;
-  var who = it.claims.length
-    ? it.claims.map(function (n) { return '<div class="who"><span class="avatar">' + initial(n) + '</span>' + esc(n) + (n === me ? ' (you)' : '') + '</div>'; }).join('')
-    : '<div class="muted small">Nobody yet.</div>';
+  var anon = it.others || 0;
+  var who = it.claims.map(function (n) { return '<div class="who"><span class="avatar">' + initial(n) + '</span>' + esc(n) + (n === me ? ' (you)' : '') + '</div>'; }).join('') +
+    (anon ? '<div class="who"><span class="avatar">?</span>' + (anon === 1 ? 'Someone from another group' : anon + ' people from other groups') + '</div>' : '');
+  if (!who) who = '<div class="muted small">Nobody yet.</div>';
   var action = '';
   if (it.removed) action = '<div class="muted small">' + esc(it.owner) + ' removed this item.</div>';
   else if (mine) action = '<button type="button" class="btn block" data-a="unclaim" data-v="' + it.id + '">Undo: I\'m not getting this</button>';
   else if (canClaim(it)) action = '<button type="button" class="btn primary block" data-a="claim" data-v="' + it.id + '">' +
-    (it.mode === 'group' ? (it.claims.length ? 'Join the group gift' : "I'm in on this") : it.mode === 'several' ? "I'll get one too" : "I'm getting this") + '</button>';
+    (it.mode === 'group' ? ((it.claims.length || anon) ? 'Join the group gift' : "I'm in on this") : it.mode === 'several' ? "I'll get one too" : "I'm getting this") + '</button>';
   var seg = MODES.map(function (m) {
     return '<button type="button" data-a="mode" data-v="' + m.id + '" aria-pressed="' + (it.mode === m.id) + '">' + m.short + '</button>';
   }).join('');
@@ -574,20 +645,119 @@ function viewDetail() {
       var on = who2.indexOf(me) > -1;
       return '<button type="button" class="react" data-a="react" data-v="' + c.id + '|' + e + '" aria-pressed="' + on + '" aria-label="React ' + e + (who2.length ? ', ' + who2.length : '') + '">' + e + (who2.length ? ' ' + who2.length : '') + '</button>';
     }).join('');
-    return '<div class="comment"><div class="meta">' + esc(c.by) + ' <span>· ' + esc(fmtTime(c.at)) + '</span></div><p>' + esc(c.text) + '</p><div class="reacts">' + reacts + '</div></div>';
+    var ask = '';
+    if (c.tagsMe) { var rest = c.tags.filter(function (n) { return n !== me; }); ask = '<div class="ask">Asked you' + (rest.length ? ' and ' + esc(rest.join(', ')) : '') + '</div>'; }
+    else if (c.tags && c.tags.length) ask = '<div class="ask">Asked: ' + esc(c.tags.join(', ')) + '</div>';
+    var scope = c.scope === 'group' ? '<div class="scope">' + ICON.lock + 'Just ' + esc(c.fam ? famName(c.fam) : 'a group you are not in') + '</div>' : '';
+    return '<div class="comment' + (c.tagsMe ? ' tagged' : '') + '"><div class="meta">' + esc(c.by) + ' <span>· ' + esc(fmtTime(c.at)) + '</span></div>' + ask + '<p>' + esc(c.text) + '</p>' + scope + '<div class="reacts">' + reacts + '</div></div>';
   }).join('');
+  var gname = famName(commentFam(it));
+  var scopeSeg = '<div class="seg2" role="group" aria-label="Who can read this comment">' +
+    '<button type="button" data-a="scope" data-v="all" aria-pressed="' + (ui.scope === 'all') + '">Everyone who can see this list</button>' +
+    '<button type="button" data-a="scope" data-v="group" aria-pressed="' + (ui.scope === 'group') + '">Just ' + esc(gname || 'my group') + '</button></div>';
+  var pick = '';
+  if (ui.tagOpen) {
+    pick = '<div class="tagpick" role="group" aria-label="Ask someone">' + (ui.askable.length ? ui.askable.map(function (n) {
+      return '<button type="button" class="chip" data-a="tag" data-v="' + esc(n) + '" aria-pressed="' + (ui.tags.indexOf(n) > -1) + '">' + esc(n) + '</button>';
+    }).join('') : '<span class="small muted">Nobody else can see ' + esc(it.owner) + '\'s list yet.</span>') + '</div>' +
+      '<div class="small muted">Only people who can already see ' + esc(it.owner) + '\'s list are shown. They get a note in their inbox and can read your comment, even if it is just for a group they are not in.</div>';
+  }
+  var asking = (!ui.tagOpen && ui.tags.length) ? '<div class="small" style="color:var(--accent-text);font-weight:600">Asking: ' + esc(ui.tags.join(', ')) + '</div>' : '';
   return '<main class="content narrow">' +
     '<button type="button" class="back" data-a="back">' + ICON.back + esc(it.owner) + '\'s list</button>' +
-    '<div class="hero"><div class="eyebrow">Item</div><h1>' + esc(it.name) + '</h1></div>' +
-    '<div class="card">' + detailsHTML(it) + '</div>' +
+    '<div class="hero"><h1>' + esc(it.name) + '</h1></div>' +
+    (detailsHTML(it) ? '<div class="card">' + detailsHTML(it) + '</div>' : '') +
     '<div class="panel"><h2>Who\'s getting this</h2>' + who +
     '<div class="field"><div class="lbl small muted">How this item works</div><div class="seg" role="group" aria-label="How this item works">' + seg + '</div></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') + action + '</div>' +
-    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2>Comments</h2><span class="small muted" style="display:inline-flex;align-items:center;gap:4px">' + ICON.lock + esc(it.owner) + ' can\'t see these' + ((state.families || []).length > 1 ? ' · only in ' + esc(famName(commentFam(it))) : '') + '</span></div>' +
-    (comments || '<div class="muted small">No comments yet. Use this to say which one you picked.</div>') +
-    '<div style="display:flex;gap:8px"><label for="cmt" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Add a comment</label>' +
-    '<input id="cmt" class="input" type="text" placeholder="Add a comment…" autocomplete="off" style="flex:1;min-width:0">' +
-    '<button type="button" class="btn primary" style="border-radius:12px;min-height:48px" data-a="post">Post</button></div></main>';
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2>Comments</h2><span class="small muted" style="display:inline-flex;align-items:center;gap:4px">' + ICON.lock + esc(it.owner) + ' can\'t see these</span></div>' +
+    (comments || '<div class="muted small">No comments yet. Use this to say which one you picked, or ask someone about sizes and colors.</div>') +
+    '<div class="composer"><label for="cmt" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Add a comment</label>' +
+    '<input id="cmt" class="input" type="text" placeholder="Add a comment…" autocomplete="off" value="' + esc(ui.draft) + '">' +
+    scopeSeg + asking + pick +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="askToggle">' + (ui.tagOpen ? 'Done asking' : (ui.tags.length ? 'Change who to ask' : 'Ask someone')) + '</button>' +
+    '<button type="button" class="btn primary" style="flex:1" data-a="post">Post</button></div></div></main>';
+}
+
+function viewInbox() {
+  var list = (state.inbox || []).map(function (n) {
+    return '<button type="button" class="note-item' + (n.read ? '' : ' unread') + '" data-a="openNote" data-v="' + esc(n.id) + '|' + esc(n.itemId) + '">' +
+      '<div><b>' + esc(n.from) + '</b> asked you about <b>' + esc(n.itemName) + '</b> <span class="muted">on ' + esc(n.owner) + '\'s list</span></div>' +
+      '<div class="snip">“' + esc(n.text) + '”</div><div class="small muted">' + esc(fmtAgo(n.at)) + (n.read ? '' : ' · New') + '</div></button>';
+  }).join('');
+  if (!list) list = '<div class="panel muted">Nothing here yet. When someone asks you about a gift, it shows up here.</div>';
+  return '<main class="content narrow"><button type="button" class="back" data-a="tab" data-v="lists">' + ICON.back + 'Back</button>' +
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h1>Inbox</h1>' +
+    (state.unread ? '<button type="button" class="btn quiet" data-a="markAll">Mark all read</button>' : '') + '</div>' + errBanner() + list + '</main>';
+}
+
+/* ---------- insights (site admin) ---------- */
+var ACTION_NAMES = { claim: 'Gifts claimed', unclaim: 'Claims undone', comment: 'Comments', react: 'Reactions', tag_sent: 'Asks (tags)', item_add: 'Gifts added', item_edit: 'Gifts edited', item_remove: 'Gifts removed',
+  reorder: 'List reorders', status: 'Shopping status changes', spent: 'Amounts entered', budget: 'Budgets set', inbox_open: 'Inbox opens', family_joined: 'Joined a group', family_created: 'Groups created' };
+function hourLabel(h) { return (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? ' am' : ' pm'); }
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+function lineChart(rows) {
+  var W = 640, H = 190, L = 30, R = 8, T = 10, B = 24, pw = W - L - R, ph = H - T - B, n = rows.length;
+  var max = Math.max(2, Math.max.apply(null, rows.map(function (r) { return r.n; })));
+  var x = function (i) { return L + (n < 2 ? 0 : i * pw / (n - 1)); }, y = function (v) { return T + ph - v / max * ph; };
+  var pts = rows.map(function (r, i) { return x(i).toFixed(1) + ',' + y(r.n).toFixed(1); });
+  var g = '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0) + '" y2="' + y(0) + '"/><line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(max) + '" y2="' + y(max) + '"/>' +
+    '<text x="' + (L - 6) + '" y="' + (y(0) + 4) + '" text-anchor="end">0</text><text x="' + (L - 6) + '" y="' + (y(max) + 4) + '" text-anchor="end">' + max + '</text>';
+  var ax = [0, Math.floor((n - 1) / 2), n - 1].map(function (i) { return rows[i] ? '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '">' + esc(shortDate(rows[i].d)) + '</text>' : ''; }).join('');
+  var hits = rows.map(function (r, i) {
+    return '<rect class="hit" x="' + (x(i) - pw / n / 2).toFixed(1) + '" y="' + T + '" width="' + (pw / n).toFixed(1) + '" height="' + ph + '" data-tip="' + esc(shortDate(r.d) + ': ' + plural(r.n, 'person', 'people') + ' opened it') + '"/>';
+  }).join('');
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="People who opened the app each day, last 30 days">' + g +
+    '<polygon class="area" points="' + L + ',' + y(0) + ' ' + pts.join(' ') + ' ' + x(n - 1) + ',' + y(0) + '"/><polyline class="ln" points="' + pts.join(' ') + '"/>' + ax + hits + '</svg>';
+}
+function hourChart(rows) {
+  var W = 640, H = 170, L = 30, R = 8, T = 10, B = 24, pw = W - L - R, ph = H - T - B, n = rows.length;
+  var max = Math.max(2, Math.max.apply(null, rows.map(function (r) { return r.n; })));
+  var bw = pw / n, y = function (v) { return T + ph - v / max * ph; };
+  var bars = rows.map(function (r, i) {
+    var h = r.n / max * ph, bx = L + i * bw + 2;
+    return (r.n ? '<path class="bar-m" d="M' + bx.toFixed(1) + ',' + (T + ph) + 'V' + (T + ph - h + 3).toFixed(1) + 'q0,-3 3,-3h' + (bw - 10).toFixed(1) + 'q3,0 3,3V' + (T + ph) + 'z"/>' : '') +
+      '<rect class="hit" x="' + (L + i * bw).toFixed(1) + '" y="' + T + '" width="' + bw.toFixed(1) + '" height="' + ph + '" data-tip="' + esc(hourLabel(r.h) + ': ' + plural(r.n, 'visit', 'visits')) + '"/>';
+  }).join('');
+  var ax = [0, 6, 12, 18, 23].map(function (h) { return '<text x="' + (L + h * bw + bw / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + hourLabel(h).replace(' ', '') + '</text>'; }).join('');
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Visits by hour of day, Eastern time, last 30 days">' +
+    '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0) + '" y2="' + y(0) + '"/><line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(max) + '" y2="' + y(max) + '"/>' +
+    '<text x="' + (L - 6) + '" y="' + (y(0) + 4) + '" text-anchor="end">0</text><text x="' + (L - 6) + '" y="' + (y(max) + 4) + '" text-anchor="end">' + max + '</text>' + bars + ax + '</svg>';
+}
+function hbars(rows, label, value) {
+  var max = Math.max(1, Math.max.apply(null, rows.map(value)));
+  return rows.map(function (r) {
+    return '<div class="hbar" data-tip="' + esc(label(r) + ': ' + value(r)) + '"><span>' + esc(label(r)) + ' <b>' + value(r) + '</b></span><div class="track"><div style="width:' + Math.max(2, value(r) / max * 100).toFixed(1) + '%"></div></div></div>';
+  }).join('');
+}
+function tableOf(rows, h1, h2) {
+  return '<table class="tbl"><thead><tr><th scope="col">' + h1 + '</th><th scope="col">' + h2 + '</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table>';
+}
+function viewInsights() {
+  var d = ui.insights;
+  if (!state.superAdmin || !d) { ui.view = 'lists'; return viewLists(); }
+  var t = d.totals || {}, tb = ui.insTable;
+  var kp = [['People', t.people], ['Picked a PIN', t.with_pin], ['Groups', t.groups], ['Gifts listed', t.items], ['Claims', t.claims], ['Comments', t.comments], ['Asks (tags)', t.tags], ['Reactions', t.reactions]].map(function (k) {
+    return '<div class="stat"><b>' + (k[1] == null ? 0 : k[1]) + '</b><span>' + k[0] + '</span></div>';
+  }).join('');
+  var daily = d.daily || [], hours = d.hours || [], actions = d.actions || [], devices = d.devices || [], funnel = d.funnel || [], groups = d.groups || [];
+  var dailyBody = tb ? tableOf(daily.map(function (r) { return [shortDate(r.d), r.n]; }), 'Day', 'People') : lineChart(daily);
+  var hourBody = tb ? tableOf(hours.map(function (r) { return [hourLabel(r.h), r.n]; }), 'Hour (Eastern)', 'Visits') : hourChart(hours);
+  var actBody = tb ? tableOf(actions.map(function (r) { return [ACTION_NAMES[r.type] || r.type, r.n]; }), 'Action', 'Times') : hbars(actions, function (r) { return ACTION_NAMES[r.type] || r.type; }, function (r) { return r.n; });
+  var funBody = tb ? tableOf(funnel.map(function (r) { return [r.step, r.n]; }), 'Step', 'People') : hbars(funnel, function (r) { return r.step; }, function (r) { return r.n; });
+  var devBody = tb ? tableOf(devices.map(function (r) { return [r.device, r.n]; }), 'Device', 'People') : hbars(devices, function (r) { return r.device; }, function (r) { return r.n; });
+  var grpBody = tb ? tableOf(groups.map(function (r) { return [r.name, r.members]; }), 'Group', 'Members') : hbars(groups, function (r) { return r.name; }, function (r) { return r.members; });
+  return '<main class="content narrow"><button type="button" class="back" data-a="tab" data-v="lists">' + ICON.back + 'Back</button>' +
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h1>Insights</h1><button type="button" class="btn" data-a="insTable" aria-pressed="' + tb + '">' + (tb ? 'Show charts' : 'Show as tables') + '</button></div>' + errBanner() +
+    '<div class="small muted">Counts only. No names, no comment text, no item names. Days and hours are Eastern time.</div>' +
+    '<div class="kpis">' + kp + '</div>' +
+    '<section class="fig"><h2>People opening the app each day</h2><div class="small muted">Last 30 days. Each person counts once per day.</div>' + dailyBody + '</section>' +
+    '<section class="fig"><h2>How far people get</h2><div class="small muted">Everyone who has an account, and how many reached each step.</div>' + funBody + '</section>' +
+    '<section class="fig"><h2>What people do</h2><div class="small muted">Last 30 days.</div>' + actBody + '</section>' +
+    '<section class="fig"><h2>When people visit</h2><div class="small muted">Last 30 days, by hour.</div>' + hourBody + '</section>' +
+    '<section class="fig"><h2>How people open it</h2><div class="small muted">Last 30 days. People who used more than one way count in the first that applies.</div>' + devBody + '</section>' +
+    '<section class="fig"><h2>Group sizes</h2>' + grpBody + '</section>' +
+    '<div class="small muted">Page views and visitors by country are in the Vercel dashboard, under Analytics.</div></main>';
 }
 
 var GRIP = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><circle cx="6.5" cy="4" r="1.5"/><circle cx="11.5" cy="4" r="1.5"/><circle cx="6.5" cy="9" r="1.5"/><circle cx="11.5" cy="9" r="1.5"/><circle cx="6.5" cy="14" r="1.5"/><circle cx="11.5" cy="14" r="1.5"/></svg>';
@@ -649,6 +819,8 @@ function html() {
     case 'shop': return viewShop();
     case 'admin': return viewAdmin();
     case 'families': return viewFamilies();
+    case 'inbox': return viewInbox();
+    case 'insights': return viewInsights();
     case 'edit': return viewEdit();
     default: return viewSignin();
   }
@@ -687,10 +859,14 @@ function applyData(d) {
   if (d.items) state.items = d.items;
   if (d.shop) state.shop = d.shop;
   if (d.families) state.families = d.families;
-  if (d.family && d.family.name) ui.familyName = d.family.name;
+  if (d.family && d.family.name) { ui.familyName = d.family.name; ui.welcome = d.family.welcome || ''; }
+  if (d.inbox) { state.inbox = d.inbox; state.unread = d.unread || 0; }
+  if (d.askable) ui.askable = d.askable;
+  if (d.insights) ui.insights = d.insights;
   if (d.code) { ui.code = d.code; storeCode(d.code); }
   if (d.adminFamilies) ui.adminData = d.adminFamilies;
   if (d.admin !== undefined) state.admin = !!d.admin;
+  if (d.superAdmin !== undefined) state.superAdmin = !!d.superAdmin;
   if (d.usage) ui.usage = d.usage;
 }
 function setBusy(on) {
@@ -699,7 +875,7 @@ function setBusy(on) {
   if (a && a.style) { a.style.opacity = on ? '0.7' : ''; a.setAttribute('aria-busy', on ? 'true' : 'false'); }
 }
 async function toSignin(msg) {
-  state.me = null; state.items = []; state.families = []; state.shop = { claims: {}, budgets: {} }; state.admin = false; ui.usage = null; ui.adminData = null; ui.selName = null; ui.menu = false; ui.form = null; ui.signinMode = ''; ui.note = '';
+  state.me = null; state.items = []; state.families = []; state.shop = { claims: {}, budgets: {} }; state.admin = false; state.superAdmin = false; state.inbox = []; state.unread = 0; ui.insights = null; ui.draft = ''; ui.tags = []; ui.usage = null; ui.adminData = null; ui.selName = null; ui.menu = false; ui.form = null; ui.signinMode = ''; ui.note = '';
   if (ui.code) { try { applyData(await call('people', { code: ui.code })); } catch (e) { ui.code = null; storeCode(null); msg = msg || e.message; } }
   ui.view = 'signin'; ui.err = msg || ''; render();
 }
@@ -736,7 +912,7 @@ async function act(a, v) {
       if (await mut('login', { name: ui.selName, pin: pin, code: ui.code, dev: devInfo() })) { ui.person = null; go('lists'); } else render();
       break;
     }
-    case 'menu': ui.menu = !ui.menu; render(); break;
+    case 'menu': ui.menu = !ui.menu; ui.confirmKey = null; render(); break;
     case 'switch':
       try { await call('logout'); } catch (e) {}
       await toSignin(''); break;
@@ -745,7 +921,7 @@ async function act(a, v) {
     case 'open':
       it = getItem(v); if (!it) break;
       if (it.owner === me) { act('edit', v); break; }
-      ui.itemId = v; go('detail'); break;
+      ui.itemId = v; ui.scope = 'all'; ui.tags = []; ui.tagOpen = false; ui.askable = []; ui.draft = ''; go('detail'); break;
     case 'back': go('lists'); break;
     case 'claim': await mut('claim', { itemId: v }); render(); break;
     case 'unclaim': await mut('unclaim', { itemId: v }); render(); break;
@@ -754,8 +930,40 @@ async function act(a, v) {
     case 'post': {
       var t = val('cmt').trim(); if (!t) break;
       var cit = getItem(ui.itemId);
-      await mut('comment', { itemId: ui.itemId, text: t, familyId: cit ? commentFam(cit) : null }); render(); break;
+      ui.draft = t;
+      if (await mut('comment', { itemId: ui.itemId, text: t, scope: ui.scope, familyId: cit ? commentFam(cit) : null, mentions: ui.tags })) { ui.draft = ''; ui.tags = []; ui.tagOpen = false; }
+      render(); break;
     }
+    case 'scope': ui.draft = val('cmt'); ui.scope = v === 'group' ? 'group' : 'all'; render(); break;
+    case 'askToggle':
+      ui.draft = val('cmt');
+      if (ui.tagOpen) { ui.tagOpen = false; render(); break; }
+      ui.tagOpen = true;
+      if (!(await mut('askable', { itemId: ui.itemId }))) ui.tagOpen = false;
+      render(); break;
+    case 'tag': {
+      ui.draft = val('cmt');
+      var ti = ui.tags.indexOf(v);
+      if (ti > -1) ui.tags.splice(ti, 1); else if (ui.tags.length < 5) ui.tags.push(v);
+      render(); break;
+    }
+    case 'inbox': ui.menu = false; go('inbox'); break;
+    case 'openNote': {
+      var np2 = String(v).split('|');
+      await mut('markRead', { id: np2[0] });
+      if (getItem(np2[1])) { ui.itemId = np2[1]; ui.scope = 'all'; ui.tags = []; ui.tagOpen = false; ui.askable = []; ui.draft = ''; go('detail'); } else render();
+      break;
+    }
+    case 'markAll': await mut('markRead', { all: true }); render(); break;
+    case 'signOutAll':
+      if (ui.confirmKey !== 'signall') { ui.confirmKey = 'signall'; render(); break; }
+      ui.confirmKey = null;
+      try { await call('signOutAll'); } catch (e) {}
+      await toSignin('You were signed out on every device.'); break;
+    case 'insights': ui.menu = false; if (await mut('insights')) go('insights'); else render(); break;
+    case 'insTable': ui.insTable = !ui.insTable; render(); break;
+    case 'welcomeSave': await mut('setWelcome', { familyId: v, text: val('welcome-' + v) }); render(); break;
+    case 'welcomeClear': await mut('setWelcome', { familyId: v, text: '' }); render(); break;
     case 'react': {
       var parts = String(v).split('|');
       await mut('react', { commentId: parts[0], emoji: parts[1] }); render(); break;
@@ -800,22 +1008,22 @@ async function act(a, v) {
     case 'copyInvite': {
       var fm = null; (state.families || []).forEach(function (f) { if (f.id === v) fm = f; });
       if (!fm) break;
-      var msg = 'Join our Christmas gift lists: ' + (typeof location !== 'undefined' ? location.origin : '') + ' and use family code ' + fm.code;
+      var msg = 'Join our Christmas gift lists: ' + (typeof location !== 'undefined' ? location.origin : '') + ' and use group code ' + fm.code;
       try { await navigator.clipboard.writeText(msg); ui.note = 'Invite copied. Paste it into a text.'; } catch (e) { ui.note = msg; }
       render(); break;
     }
     case 'joinFamily': {
       var jc = val('join-code').trim();
-      if (!jc) { ui.err = 'Type a family code first.'; render(); break; }
+      if (!jc) { ui.err = 'Type a group code first.'; render(); break; }
       ui.note = '';
-      if (await mut('joinFamily', { code: jc })) ui.note = 'You joined the family.';
+      if (await mut('joinFamily', { code: jc })) ui.note = 'You joined the group.';
       render(); break;
     }
     case 'createFamily': {
       var nf = val('new-fam').trim();
-      if (!nf) { ui.err = 'Give the family a name.'; render(); break; }
+      if (!nf) { ui.err = 'Give the group a name.'; render(); break; }
       ui.note = '';
-      if (await mut('createFamily', { familyName: nf })) ui.note = 'Family created. Send its code to the people you want to invite.';
+      if (await mut('createFamily', { familyName: nf })) ui.note = 'Group created. Send its code to the people you want to invite.';
       render(); break;
     }
     case 'leaveFamily':
@@ -825,7 +1033,7 @@ async function act(a, v) {
       render(); break;
     case 'codeGo': {
       var cv = val('code').trim();
-      if (!cv) { ui.err = 'Type your family code first.'; render(); break; }
+      if (!cv) { ui.err = 'Type your group code first.'; render(); break; }
       ui.err = '';
       try { applyData(await call('people', { code: cv })); ui.selName = null; } catch (e) { ui.err = e.message; }
       render(); break;
@@ -835,7 +1043,7 @@ async function act(a, v) {
     case 'startBack': ui.signinMode = ''; ui.err = ''; render(); break;
     case 'startFamily': {
       var fnm = val('fam-name').trim(), snm = val('st-name').trim(), spn = val('st-pin').trim();
-      if (!fnm) { ui.err = 'Give the family a name.'; render(); break; }
+      if (!fnm) { ui.err = 'Give the group a name.'; render(); break; }
       if (!snm) { ui.err = 'Type your name.'; render(); break; }
       if (!/^\d{4}$/.test(spn)) { ui.err = 'Pick exactly 4 digits for your PIN.'; render(); break; }
       if (await mut('startFamily', { familyName: fnm, name: snm, pin: spn, dev: devInfo() })) { ui.person = null; ui.signinMode = ''; ui.family = null; go('lists'); } else render();
@@ -935,9 +1143,10 @@ async function refresh() {
   var a = document.activeElement;
   if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
   try {
-    var before = JSON.stringify([state.items, state.shop, state.families]);
+    var before = JSON.stringify([state.items, state.shop, state.families, state.inbox]);
+    if (ui.view === 'detail') { var dv = document.getElementById('cmt'); if (dv) ui.draft = dv.value; }
     applyData(await call('bootstrap'));
-    if (JSON.stringify([state.items, state.shop, state.families]) !== before) render();
+    if (JSON.stringify([state.items, state.shop, state.families, state.inbox]) !== before) render();
   } catch (e) {
     if (e.status === 401) await toSignin('Your session ended. Sign in again.');
   }
@@ -955,10 +1164,22 @@ async function boot() {
 }
 var appEl = document.getElementById('app');
 appEl.addEventListener('click', function (e) {
+  var tt = e.target.closest ? e.target.closest('[data-tip]') : null;
+  if (tt) tipShow(tt, e);
   var t = e.target.closest ? e.target.closest('[data-a]') : null;
   if (!t) { if (ui.menu) { ui.menu = false; render(); } return; }
   act(t.getAttribute('data-a'), t.getAttribute('data-v')).catch(function (err) { console.error(err); });
 });
+var tipEl = null;
+function tipShow(t, e) {
+  try {
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'tip'; tipEl.setAttribute('role', 'status'); document.body.appendChild(tipEl); }
+    tipEl.textContent = t.getAttribute('data-tip'); tipEl.style.display = 'block';
+    var x = Math.min(e.clientX + 12, window.innerWidth - 230); tipEl.style.left = Math.max(8, x) + 'px'; tipEl.style.top = (e.clientY + 14) + 'px';
+  } catch (x) {}
+}
+appEl.addEventListener('mousemove', function (e) { var t = e.target.closest ? e.target.closest('[data-tip]') : null; if (t) tipShow(t, e); else if (tipEl) tipEl.style.display = 'none'; });
+appEl.addEventListener('mouseleave', function () { if (tipEl) tipEl.style.display = 'none'; });
 appEl.addEventListener('change', function (e) {
   var id = e.target && e.target.getAttribute && e.target.getAttribute('data-spent');
   if (id) act('spent', id + '|' + e.target.value).catch(console.error);
