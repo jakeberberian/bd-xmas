@@ -64,7 +64,8 @@ create table comments (
   family_id uuid references families(id) on delete cascade,
   body text not null,
   mentions text[] not null default '{}',
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  edited_at timestamptz
 );
 
 create table reactions (

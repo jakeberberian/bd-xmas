@@ -81,6 +81,8 @@ function fakeDb() {
     deleteClaim: async (item_id, person) => { t.claims = t.claims.filter((c) => !(c.item_id === item_id && c.person === person)); },
     listComments: async () => t.comments.slice(),
     getComment: async (id) => t.comments.find((c) => c.id === id) || null,
+    updateComment: async (id, body) => { const c = t.comments.find((x) => x.id === id); if (c) { c.body = body; c.edited_at = now(); } },
+    deleteComment: async (id) => { t.comments = t.comments.filter((x) => x.id !== id); t.reactions = t.reactions.filter((r) => r.comment_id !== id); t.notifications = t.notifications.filter((n) => n.comment_id !== id); },
     insertComment: async (item_id, author, body, family_id, mentions) => { const r = { id: crypto.randomUUID(), item_id, author, body, family_id, mentions: mentions || [], created_at: now() }; t.comments.push(r); return { id: r.id }; },
     listReactions: async () => t.reactions.slice(),
     hasReaction: async (c, p, e) => t.reactions.some((r) => r.comment_id === c && r.person === p && r.emoji === e),
@@ -184,6 +186,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(kat.gt.ui.view === 'edit', 'owner tapping her own item opens the edit form');
   const rawKat = (await kat.raw({ action: 'bootstrap' })).body;
   check(JSON.stringify(rawKat).indexOf('Getting this today') === -1, 'API response to Kat has no comment text anywhere');
+
+  // editing and deleting comments: author only, owner can never touch them
+  check((await kat.raw({ action: 'editComment', commentId: cmt.id, text: 'hacked' })).status === 400, 'only the author can edit a comment');
+  check((await kat.raw({ action: 'deleteComment', commentId: cmt.id })).status === 400, 'only the author can delete a comment');
+  check((await kat.raw({ action: 'react', commentId: cmt.id, emoji: '🎄' })).status === 400, 'new reactions still respect who can see the comment');
+  check(t.comments.find((c) => c.id === cmt.id) && t.comments.find((c) => c.id === cmt.id).body.indexOf('hacked') < 0, 'a refused edit changes nothing');
+
+  const ed = await jake.raw({ action: 'editComment', commentId: cmt.id, text: 'Getting this today (edited)' });
+  check(ed.status === 200 && t.comments.find((c) => c.id === cmt.id).edited_at, 'author can edit their own comment and it is marked edited');
+  await jake.raw({ action: 'comment', itemId: quilt.id, text: 'TEMP-NOTE' });
+  const temp = t.comments.find((c) => c.body === 'TEMP-NOTE');
+  await jake.raw({ action: 'react', commentId: temp.id, emoji: '👀' });
+  check((await jake.raw({ action: 'deleteComment', commentId: temp.id })).status === 200 && !t.comments.some((c) => c.id === temp.id) && !t.reactions.some((r) => r.comment_id === temp.id), 'author can delete their own comment and its reactions go with it');
+  await jake.raw({ action: 'editComment', commentId: cmt.id, text: 'Getting this today' });
 
   // owner-restricted actions refused at the server
   check((await kat.raw({ action: 'claim', itemId: quilt.id })).status === 400, 'owner cannot claim own item');
