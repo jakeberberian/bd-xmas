@@ -1,5 +1,7 @@
 {
   "outputDirectory": "public",
-  "crons": [{ "path": "/api/keepalive", "schedule": "0 14 * * *" }],
+  "schedules": {
+    "keepalive": { "schedule": "0 14 * * *", "path": "/api/keepalive", "requestMethod": "GET" }
+  },
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

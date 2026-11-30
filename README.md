@@ -74,5 +74,5 @@ Do not paste these into chat, email or text. They go only into Vercel in step 4.
 
 ## Keep-alive and yearly reset
 
-- `vercel.json` runs `/api/keepalive` once a day. It reads one row so the free Supabase project is never paused for inactivity. It needs `CRON_SECRET` set in Vercel.
+- `vercel.json` has a Vercel Schedule (Project -> Schedules) that calls `/api/keepalive` once a day. It reads one row so the free Supabase project is never paused for inactivity. It needs `CRON_SECRET` set in Vercel.
 - After Christmas the site admin can use **Admin → New year**. It saves a copy of the year in the `year_archive` table, then clears lists, claims, comments and budgets. People and groups stay.
