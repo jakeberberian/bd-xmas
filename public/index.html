@@ -99,6 +99,9 @@ h2 { font-size: 20px; line-height: 1.2; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.block { width: 100%; min-height: 52px; border-radius: 8px; font-size: 16px; }
 .btn.quiet { border-color: transparent; background: none; color: var(--muted); font-weight: 500; padding: 0 8px; }
+.rop { border-color: #B3261E; }
+.btn.bigred { min-height: 64px; font-size: 20px; font-weight: 700; letter-spacing: .02em; background: #B3261E; border-color: #B3261E; color: #fff; }
+.btn.bigred:disabled { background: var(--chip); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
 .btn.danger { border-color: transparent; background: none; color: var(--danger); }
 .cbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border: none; background: none; font-size: 14px; color: var(--muted); }
 .also { font-size: 13px; color: var(--muted); }
@@ -1133,8 +1136,12 @@ function viewAdmin() {
   }).join('');
   var ro = ui.rollover, roPanel = '';
   if (state.superAdmin && ro) {
-    roPanel = '<div class="panel"><h2>New year</h2><div class="small muted">' + (ro.allowed ? 'Saves a copy of this year, then clears lists, claims, comments and budgets. People and groups stay.' : 'Opens December 26, after Christmas.') + '</div>' +
-      (ro.allowed ? confirmBtn('rollover', 'Start ' + (ro.year + 1), 'Tap again to start the new year', 'rolloverYear', 'x') : '<button type="button" class="btn" disabled aria-disabled="true">Start ' + (ro.year + 1) + '</button>') + '</div>';
+    var nx = ro.next || (ro.year + 1);
+    roPanel = '<div class="panel rop"><h2>Start ' + nx + '</h2><div class="small muted">' + (ro.allowed
+      ? 'Saves a copy of this year, then clears every list, claim, comment and budget for everyone. People and groups stay. This cannot be undone.' : 'Opens December 26, after Christmas.') + '</div>' +
+      (ro.allowed ? '<label class="lbl" for="ro-confirm">Type RESET to unlock the button</label><input id="ro-confirm" class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="RESET">' +
+        '<button type="button" id="ro-go" class="btn bigred block" data-a="rolloverYear" data-v="x" disabled aria-disabled="true">Start ' + nx + '</button>'
+        : '<button type="button" class="btn bigred block" disabled aria-disabled="true">Start ' + nx + '</button>') + '</div>';
   }
   return '<main class="content narrow">' + subbar('tab', 'lists', 'Back', 'Admin') + errBanner() + cards + roPanel + '</main>';
 }
@@ -1773,9 +1780,12 @@ async function act(a, v) {
     case 'shopBySave': await mut('setShopBy', { familyId: v, date: val('shopby-' + v) }); render(); break;
     case 'shopByClear': await mut('setShopBy', { familyId: v, date: '' }); render(); break;
     case 'renameFamily': await mut('renameFamily', { familyId: v, name: val('rename-' + v) }); render(); break;
-    case 'rolloverYear':
-      if (ui.confirmKey !== 'rollover') { ui.confirmKey = 'rollover'; render(); break; }
-      ui.confirmKey = null; await mut('rolloverYear', {}); ui.note = 'New year started.'; render(); break;
+    case 'rolloverYear': {
+      var rc = val('ro-confirm').trim().toUpperCase();
+      if (rc !== 'RESET') { ui.err = 'Type RESET first.'; render(); break; }
+      if (await mut('rolloverYear', { confirm: rc })) ui.note = 'New year started.';
+      render(); break;
+    }
     case 'newCode':
       if (ui.confirmKey !== 'code:' + v) { ui.confirmKey = 'code:' + v; render(); break; }
       ui.confirmKey = null; await mut('newCode', { familyId: v }); render(); break;
@@ -2023,6 +2033,7 @@ appEl.addEventListener('mousemove', function (e) { var t = e.target.closest ? e.
 appEl.addEventListener('mouseleave', function () { if (tipEl) tipEl.style.display = 'none'; });
 // Group code box: remembers what you typed.
 appEl.addEventListener('input', function (e) {
+  if (e.target && e.target.id === 'ro-confirm') { var go = document.getElementById('ro-go'); if (go) { var okr = e.target.value.trim().toUpperCase() === 'RESET'; go.disabled = !okr; go.setAttribute('aria-disabled', okr ? 'false' : 'true'); } return; }
   if (!e.target || e.target.id !== 'code') return;
   saveDraft(e.target.value);
 });
