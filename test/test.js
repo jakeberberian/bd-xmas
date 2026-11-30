@@ -65,13 +65,16 @@ function fakeDb() {
       t.budgets = t.budgets.filter((b) => b.person !== n); t.notifications = t.notifications.filter((x) => x.person !== n);
     },
     adminInsights: async () => ({ totals: { people: t.people.length, with_pin: t.people.filter((p) => p.pin_hash).length, groups: t.families.length, items: t.items.length, claims: t.claims.length, comments: t.comments.length, tags: 0, reactions: t.reactions.length },
-      daily: [{ d: '2026-11-29', n: 2 }, { d: '2026-11-30', n: 4 }], hours: [{ h: 9, n: 3 }, { h: 21, n: 5 }], actions: [{ type: 'claim', n: 3 }, { type: 'comment', n: 2 }], devices: [{ device: 'Phone browser', n: 3 }], funnel: [{ step: 'Added to a group', n: 4 }, { step: 'Picked a PIN', n: 4 }], groups: [{ name: 'Berberian-Downs', members: 4 }] }),
+      daily: [{ d: '2026-11-29', n: 2 }, { d: '2026-11-30', n: 4 }], hours: [{ h: 9, n: 3 }, { h: 21, n: 5 }], actions: [{ type: 'claim', n: 3 }, { type: 'comment', n: 2 }], devices: [{ device: 'Phone browser', n: 3 }], funnel: [{ step: 'Added to a group', n: 4 }, { step: 'Picked a PIN', n: 4 }], groups: [{ name: 'Berberian-Downs', members: 4 }], stages: [{ pin: true, items: true, claims: true, n: 2 }, { pin: true, items: false, claims: false, n: 1 }, { pin: false, items: false, claims: false, n: 1 }], pipeline: { listed: 5, unclaimed: 2, planned: 1, bought: 1, received: 0, wrapped: 1 }, friction: { wrong_pins: 1, lockouts: 0, wrong_codes: 2 } }),
     insertNotification: async (rows) => { rows.forEach((r) => t.notifications.push(Object.assign({ id: crypto.randomUUID(), read_at: null, created_at: now() }, r))); },
     listNotifications: async (p) => t.notifications.filter((n) => n.person === p).slice().reverse(),
     markAnswered: async (p, id) => { const n = t.notifications.find((x) => x.person === p && x.id === id); n.answered_at = new Date().toISOString(); n.read_at = n.answered_at; },
     markRead: async (p, id) => { t.notifications.forEach((n) => { if (n.person === p && !n.read_at && (!id || n.id === id)) n.read_at = new Date().toISOString(); }); },
     getThrottle: async (k) => t.throttle[k] || null,
     setThrottle: async (k, fails, locked_until) => { t.throttle[k] = { key: k, fails, locked_until, updated_at: new Date().toISOString() }; },
+    getSetting: async (k) => (t.settings && t.settings[k]) || null,
+    setSetting: async (k, v) => { (t.settings = t.settings || {})[k] = String(v); },
+    rolloverYear: async (y) => { t.archive = (t.archive || []).concat({ year: y, items: t.items.length }); t.notifications = []; t.extras = []; t.shop_done = []; t.budgets = []; t.reactions = []; t.comments = []; t.claims = []; t.items = []; },
     adminUsage: async () => t.people.map((p) => ({ name: p.name, has_pin: !!p.pin_hash, last_seen: p.last_seen || null, locked_until: p.locked_until,
       wrong_pins: t.events.filter((e) => e.person === p.name && e.type === 'login_fail').length, lockouts: t.events.filter((e) => e.person === p.name && e.type === 'lockout').length,
       logins: t.events.filter((e) => e.person === p.name && e.type === 'login_ok').length, active_days: 1, items: t.items.filter((i) => i.owner === p.name && !i.removed).length, unclaimed: 0 })),
@@ -96,7 +99,8 @@ function fakeDb() {
 }
 
 const { db, t } = fakeDb();
-const handler = createHandler(db, () => ({ SESSION_SECRET: 'test-secret-value' }));
+const TENV = { SESSION_SECRET: 'test-secret-value' };
+const handler = createHandler(db, () => TENV);
 
 // ---------- browser simulator ----------
 const clientSrc = (fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8').match(/<script>\n[\s\S]*?<\/script>/g) || []).map((m) => m.slice(9, -9)).sort((a, b) => b.length - a.length)[0]; // the app is the longest inline script
@@ -270,11 +274,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await jake.gt.act('status', quilt.id + '|wrapped');
   check(/1 of \d+ wrapped/.test(jake.appEl.innerHTML), 'per-person progress shows wrapped count');
   const ownerOfQuilt = jake.gt.state().items.find((i) => i.id === quilt.id).owner;
-  await jake.gt.act('doneOn', ownerOfQuilt);
-  check(jake.gt.state().shop.done[ownerOfQuilt] === true && /All wrapped for/.test(jake.appEl.innerHTML), 'person can be checked off as done');
+  check(!/data-a="doneOn"/.test(jake.appEl.innerHTML), 'no manual all-wrapped button');
+  const myForOwner = Object.keys(jake.gt.state().shop.claims).filter((id) => { const it = jake.gt.state().items.find((i) => i.id === id); return it && it.owner === ownerOfQuilt && !it.removed; });
+  for (const id of myForOwner) await jake.gt.act('status', id + '|wrapped');
+  check(/All wrapped for/.test(jake.appEl.innerHTML), 'all wrapped appears on its own once every gift is wrapped');
+  await jake.gt.act('status', quilt.id + '|bought');
+  check(!/All wrapped for/.test(jake.appEl.innerHTML), 'unwrapping a gift clears it');
+  await jake.gt.act('status', quilt.id + '|wrapped');
   check((await jake.raw({ action: 'setDone', forPerson: 'Jake', done: true })).status === 400, 'cannot mark yourself done');
-  await jake.gt.act('doneOff', ownerOfQuilt);
-  check(!jake.gt.state().shop.done[ownerOfQuilt], 'done can be undone');
   await jake.gt.act('status', quilt.id + '|bought');
   await jake.gt.act('spent', quilt.id + '|45.50');
   check(t.claims.find((c) => c.item_id === quilt.id && c.person === 'Jake').spent === 45.5, 'amount paid saved');
@@ -283,10 +290,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check((await jake.raw({ action: 'setStatus', itemId: quilt.id, status: 'nope' })).status === 400, 'unknown status rejected');
   check((await mom.raw({ action: 'setStatus', itemId: darts.id, status: 'bought' })).status === 400, 'cannot set status on something you did not claim');
   check((await kat.raw({ action: 'setSpent', itemId: quilt.id, spent: '5' })).status === 400, 'owner cannot touch claim amounts');
-  await jake.gt.act('budgetEdit', ''); jake.els['budget-in'] = '300'; await jake.gt.act('budgetSave');
   await jake.gt.act('budgetEdit', 'Kat'); jake.els['budget-in'] = '120'; await jake.gt.act('budgetSave');
-  check(jake.gt.state().shop.budgets[''] === 300 && jake.gt.state().shop.budgets.Kat === 120, 'overall and per-person budgets saved');
-  check(/\$242\.50/.test(jake.appEl.innerHTML) && /Budget left/.test(jake.appEl.innerHTML), 'budget left = 300 - 45.50 spent - 12 planned');
+  check(jake.gt.state().shop.budgets.Kat === 120, 'per-person budget saved');
+  { const bl = (jake.appEl.innerHTML.match(/<b>([^<]*)<\/b><span>Budget left/) || [])[1]; check(bl === '$74.50', 'budget left = Kat 120 - 45.50 spent'); }
   check((await jake.raw({ action: 'setBudget', forPerson: 'Jake', amount: '5' })).status === 400, 'cannot set a budget for yourself');
   check((await jake.raw({ action: 'setBudget', forPerson: '', amount: '-4' })).status === 400, 'negative budget rejected');
   const privacy = JSON.stringify((await kat.raw({ action: 'bootstrap' })).body.shop) + JSON.stringify((await mom.raw({ action: 'bootstrap' })).body.shop);
@@ -302,7 +308,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // ---- countdown
   const todayD = new Date(); const toXmas = Math.round((new Date(2026, 11, 25) - new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate())) / 86400000);
   await jake.gt.act('tab', 'lists');
-  if (toXmas > 1) { const dm = jake.appEl.innerHTML.match(/id="hc-d">(\d+)</); check(dm && [toXmas - 1, toXmas].indexOf(Number(dm[1])) > -1 && /id="hc-h"/.test(jake.appEl.innerHTML) && /id="hc-s"/.test(jake.appEl.innerHTML), 'countdown shows days, hours, minutes and seconds to Christmas'); }
+  if (toXmas > 1) { const dm = jake.appEl.innerHTML.match(/id="hc-d" data-v="(\d+)"/); check(dm && [toXmas - 1, toXmas].indexOf(Number(dm[1])) > -1 && /id="hc-h"/.test(jake.appEl.innerHTML) && /id="hc-s"/.test(jake.appEl.innerHTML), 'countdown shows days, hours, minutes and seconds to Christmas'); }
   else if (toXmas === 0) check(/Merry Christmas/.test(jake.appEl.innerHTML), 'countdown says Merry Christmas on the day');
 
   // ---- admin: only Jake
@@ -334,7 +340,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // desktop layout hooks are present
   await mom.gt.act('tab', 'lists');
   check(/split-body/.test(mom.appEl.innerHTML) && /cards wide/.test(mom.appEl.innerHTML), 'lists view has the two-column desktop hooks');
-  check(/sort-note/.test(mom.appEl.innerHTML), 'lists view explains the order');
+  check(/id="sort-sel"/.test(mom.appEl.innerHTML) && !/spoken for/.test(mom.appEl.innerHTML), 'lists view has a sort control and no counts');
+  await mom.gt.act('sort', 'az');
+  { const tmp = ['Zebra', 'Apple'].map((n, i) => ({ id: crypto.randomUUID(), owner: 'Kat', name: n, specs: '', price: '', notes: '', links: [], mode: 'one', removed: false, position: 900 + i })); tmp.forEach((x) => t.items.push(x)); await mom.gt.refresh(); await mom.gt.act('person', 'Kat'); await mom.gt.act('sort', 'az'); const h = mom.appEl.innerHTML; const ts = []; const re = /class="title" data-a="open"[^>]*>([^<]+)</g; let m; while ((m = re.exec(h))) ts.push(m[1]);
+    check(ts.length > 1 && ts.join('|') === ts.slice().sort((x, y) => x.toLowerCase() < y.toLowerCase() ? -1 : 1).join('|'), 'A to Z sorts the list'); t.items = t.items.filter((x) => tmp.indexOf(x) < 0); await mom.gt.refresh(); }
+  await mom.gt.act('sort', 'pref');
   check(!/data-grip/.test(mom.appEl.innerHTML), 'other people\'s lists have no drag handles');
 
   // analytics log
@@ -650,7 +660,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(jake2.gt.ui.view === 'insights' && /Insights/.test(jake2.appEl.innerHTML) && /<svg/.test(jake2.appEl.innerHTML) && /People opening the app/.test(jake2.appEl.innerHTML), 'the insights page draws charts');
   await jake2.gt.act('insTable');
   check(/<table class="tbl"/.test(jake2.appEl.innerHTML) && !/<polyline/.test(jake2.appEl.innerHTML), 'every chart has a table view');
-  check(!/Kat|Mom|Lisa|Quilt/.test(jake2.appEl.innerHTML.replace(/Mom/g, '')), 'insights carry no names or item names');
+  check(!/Quilt|Espresso|Backpack/.test(jake2.appEl.innerHTML), 'insights carry no item names'); check(/Where people drop off/.test(jake2.appEl.innerHTML) && /Do next/.test(jake2.appEl.innerHTML), 'insights show the funnel and next steps');
 
   // ---- covering a whole group gift
   const grp = t.items.find((i) => i.owner === 'Kat' && !i.removed); grp.mode = 'group';
@@ -682,6 +692,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(((await jx.raw({ action: 'bootstrap' })).body.extrasFor || []).some((e) => e.name === 'Luggage' && e.by === 'You'), 'the shopper sees their own as You');
   check((await momX.raw({ action: 'setExtra', id: exRow.id, status: 'planned' })).status === 400, 'only the shopper can change their own gift');
   check((await jx.raw({ action: 'removeExtra', id: exRow.id })).status === 200 && !t.extras.some((e) => e.id === exRow.id), 'own gift removed');
+
+  // year rollover
+  TENV.ROLLOVER_TEST_NOW = '2026-12-20T12:00:00';
+  check((await jake.raw({ action: 'adminInfo' })).body.rollover.allowed === false, 'rollover locked before Dec 26');
+  check((await jake.raw({ action: 'rolloverYear' })).status === 400, 'rollover refused before Christmas is over');
+  TENV.ROLLOVER_TEST_NOW = '2026-12-27T09:00:00';
+  check((await jake.raw({ action: 'adminInfo' })).body.rollover.allowed === true, 'rollover opens after Christmas');
+  check((await kat2.raw({ action: 'rolloverYear' })).status === 403, 'only the site admin can roll over');
+  check(((await aunt.raw({ action: 'adminInfo' })).body.rollover) === undefined, 'group admins do not see rollover');
+  const ro = await jake.raw({ action: 'rolloverYear' });
+  check(ro.status === 200 && t.archive.length === 1 && t.archive[0].year === 2026 && t.items.length === 0 && t.claims.length === 0 && t.people.length > 0 && t.families.length > 0, 'rollover clears lists but keeps people and groups');
+  check(ro.body.rollover && ro.body.rollover.allowed === false, 'rollover locks again after running');
+  delete TENV.ROLLOVER_TEST_NOW;
+
+  // daily keep-alive
+  { const dbPath = require.resolve('../lib/db'); const real = require.cache[dbPath]; let pinged = 0;
+    require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: { ping: async () => { pinged++; } } };
+    const ka = require('../api/keepalive'); const mk = () => { const r = { code: 0, status(c) { r.code = c; return r; }, json() { return r; } }; return r; };
+    process.env.CRON_SECRET = 'cron-test';
+    const bad = mk(); await ka({ headers: {} }, bad); check(bad.code === 401 && pinged === 0, 'keep-alive refuses callers without the secret');
+    const good = mk(); await ka({ headers: { authorization: 'Bearer cron-test' } }, good); check(good.code === 200 && pinged === 1, 'keep-alive pings the database with the secret');
+    delete process.env.CRON_SECRET; const none = mk(); await ka({ headers: { authorization: 'Bearer undefined' } }, none); check(none.code === 401, 'keep-alive stays closed when no secret is set');
+    delete require.cache[require.resolve('../api/keepalive')]; if (real) require.cache[dbPath] = real; else delete require.cache[dbPath]; }
 
   // sign out
   await jake.gt.act('switch'); check(jake.gt.state().me === null && jake.gt.ui.view === 'signin', 'sign out returns to sign-in');

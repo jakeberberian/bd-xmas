@@ -204,6 +204,7 @@ language sql stable as $$
   from people p order by p.name;
 $$;
 revoke all on function admin_usage() from public;
+alter function admin_usage() set search_path = public;
 grant execute on function admin_usage() to service_role;
 
 -- Put the seeded people into the first family.
@@ -252,7 +253,7 @@ grant all on all tables in schema public to service_role;
 
 create or replace function admin_insights()
 returns jsonb
-language sql stable as $$
+language sql stable set search_path = public as $$
   select jsonb_build_object(
     'totals', jsonb_build_object(
       'people', (select count(*) from people),
@@ -314,6 +315,35 @@ language sql stable as $$
       jsonb_build_object('step', 'Claimed a gift', 'n', (select count(distinct person) from claims)),
       jsonb_build_object('step', 'Wrote a comment', 'n', (select count(distinct author) from comments))
     ),
+    'stages', coalesce((
+      select jsonb_agg(jsonb_build_object('pin', x.pin, 'items', x.items, 'claims', x.claims, 'n', x.n))
+      from (
+        select (p.pin_hash is not null) as pin,
+               exists (select 1 from items i where i.owner = p.name and not i.removed) as items,
+               exists (select 1 from claims c where c.person = p.name) as claims,
+               count(*) as n
+        from people p group by 1, 2, 3
+      ) x
+    ), '[]'::jsonb),
+    'pipeline', (
+      select jsonb_build_object(
+        'listed', count(*),
+        'unclaimed', count(*) filter (where st is null),
+        'planned', count(*) filter (where st = 0),
+        'bought', count(*) filter (where st = 1),
+        'received', count(*) filter (where st = 2),
+        'wrapped', count(*) filter (where st = 3))
+      from (
+        select i.id, (select max(case c.status when 'planned' then 0 when 'bought' then 1 when 'received' then 2 else 3 end)
+                      from claims c where c.item_id = i.id) as st
+        from items i where not i.removed
+      ) q
+    ),
+    'friction', jsonb_build_object(
+      'wrong_pins', (select count(*) from events where type = 'login_fail' and at > now() - interval '30 days'),
+      'lockouts', (select count(*) from events where type = 'lockout' and at > now() - interval '30 days'),
+      'wrong_codes', (select count(*) from events where type in ('code_miss', 'code_blocked') and at > now() - interval '30 days')
+    ),
     'groups', coalesce((
       select jsonb_agg(jsonb_build_object('name', f.name, 'members', f.m) order by f.m desc)
       from (select fam.name, (select count(*) from memberships ms where ms.family_id = fam.id) as m from families fam) f
@@ -323,3 +353,51 @@ $$;
 revoke all on function admin_insights() from public;
 grant execute on function admin_insights() to service_role;
 
+-- Year rollover. Saves a snapshot of the year into year_archive, then clears the live data
+-- so the next Christmas starts fresh. People, groups and memberships stay.
+-- Run once in the SQL Editor.
+create table if not exists year_archive (
+  year int primary key,
+  saved_at timestamptz not null default now(),
+  data jsonb not null
+);
+alter table year_archive enable row level security;
+grant all on year_archive to service_role;
+
+create or replace function rollover_year(y int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into year_archive (year, data) values (y, jsonb_build_object(
+    'items', coalesce((select jsonb_agg(jsonb_build_object('owner', owner, 'name', name, 'specs', specs, 'price', price, 'notes', notes, 'mode', mode, 'removed', removed, 'position', position)) from items), '[]'),
+    'claims', coalesce((select jsonb_agg(jsonb_build_object('person', c.person, 'owner', i.owner, 'item', i.name, 'status', c.status, 'spent', c.spent)) from claims c join items i on i.id = c.item_id), '[]'),
+    'extras', coalesce((select jsonb_agg(jsonb_build_object('person', person, 'for', for_person, 'name', name, 'status', status, 'spent', spent)) from shop_extras), '[]'),
+    'budgets', coalesce((select jsonb_agg(jsonb_build_object('person', person, 'for', for_person, 'amount', amount)) from budgets), '[]'),
+    'comment_count', (select count(*) from comments),
+    'reaction_count', (select count(*) from reactions)))
+  on conflict (year) do update set data = excluded.data, saved_at = now();
+  delete from notifications;
+  delete from shop_extras;
+  delete from shop_done;
+  delete from budgets;
+  delete from reactions;
+  delete from comments;
+  delete from claims;
+  delete from items;
+  update families set shop_by = '';
+end $$;
+revoke all on function rollover_year(int) from public, anon, authenticated;
+grant execute on function rollover_year(int) to service_role;
+
+-- Hardening: pin the search path on the admin functions and index the foreign keys
+-- that deletes and lookups walk through.
+alter function admin_usage() set search_path = public;
+alter function admin_insights() set search_path = public;
+create index if not exists claims_person_idx on claims(person);
+create index if not exists comments_author_idx on comments(author);
+create index if not exists comments_family_idx on comments(family_id);
+create index if not exists reactions_person_idx on reactions(person);
+create index if not exists notifications_comment_idx on notifications(comment_id);
+create index if not exists notifications_item_idx on notifications(item_id);
+create index if not exists notifications_from_idx on notifications(from_person);
+create index if not exists shop_done_for_idx on shop_done(for_person);
+create index if not exists shop_extras_for_idx on shop_extras(for_person);

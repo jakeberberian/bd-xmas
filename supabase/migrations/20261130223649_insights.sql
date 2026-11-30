@@ -1,42 +1,7 @@
--- Groups batch: shared comments, tagging + inbox, welcome notes, sign-out-everywhere,
--- code-guess throttle, and the Insights query.
--- Paste into Supabase > SQL Editor > New query, then click Run. Safe to run more than once.
-
-alter table people add column if not exists session_ver int not null default 0;
-
-alter table families add column if not exists welcome text not null default '';
-
--- family_id null = "everyone who can see the list". Set = "just that group".
-alter table comments alter column family_id drop not null;
-alter table comments add column if not exists mentions text[] not null default '{}';
-
-create table if not exists notifications (
-  id uuid primary key default gen_random_uuid(),
-  person text not null references people(name) on update cascade on delete cascade,
-  kind text not null default 'tag',
-  from_person text references people(name) on update cascade on delete set null,
-  item_id uuid references items(id) on delete cascade,
-  comment_id uuid references comments(id) on delete cascade,
-  read_at timestamptz,
-  created_at timestamptz not null default now()
-);
-create index if not exists notifications_person_idx on notifications(person, created_at desc);
-alter table notifications enable row level security;
-
--- Wrong-code tracking, keyed by a hash of the visitor's address. Never stores the address itself.
-create table if not exists throttle (
-  key text primary key,
-  fails int not null default 0,
-  locked_until timestamptz,
-  updated_at timestamptz not null default now()
-);
-alter table throttle enable row level security;
-
-grant all on all tables in schema public to service_role;
-
+-- Richer insights: funnel stages, gift pipeline, friction. Run once in the SQL Editor.
 create or replace function admin_insights()
 returns jsonb
-language sql stable as $$
+language sql stable set search_path = public as $$
   select jsonb_build_object(
     'totals', jsonb_build_object(
       'people', (select count(*) from people),
@@ -98,6 +63,35 @@ language sql stable as $$
       jsonb_build_object('step', 'Claimed a gift', 'n', (select count(distinct person) from claims)),
       jsonb_build_object('step', 'Wrote a comment', 'n', (select count(distinct author) from comments))
     ),
+    'stages', coalesce((
+      select jsonb_agg(jsonb_build_object('pin', x.pin, 'items', x.items, 'claims', x.claims, 'n', x.n))
+      from (
+        select (p.pin_hash is not null) as pin,
+               exists (select 1 from items i where i.owner = p.name and not i.removed) as items,
+               exists (select 1 from claims c where c.person = p.name) as claims,
+               count(*) as n
+        from people p group by 1, 2, 3
+      ) x
+    ), '[]'::jsonb),
+    'pipeline', (
+      select jsonb_build_object(
+        'listed', count(*),
+        'unclaimed', count(*) filter (where st is null),
+        'planned', count(*) filter (where st = 0),
+        'bought', count(*) filter (where st = 1),
+        'received', count(*) filter (where st = 2),
+        'wrapped', count(*) filter (where st = 3))
+      from (
+        select i.id, (select max(case c.status when 'planned' then 0 when 'bought' then 1 when 'received' then 2 else 3 end)
+                      from claims c where c.item_id = i.id) as st
+        from items i where not i.removed
+      ) q
+    ),
+    'friction', jsonb_build_object(
+      'wrong_pins', (select count(*) from events where type = 'login_fail' and at > now() - interval '30 days'),
+      'lockouts', (select count(*) from events where type = 'lockout' and at > now() - interval '30 days'),
+      'wrong_codes', (select count(*) from events where type in ('code_miss', 'code_blocked') and at > now() - interval '30 days')
+    ),
     'groups', coalesce((
       select jsonb_agg(jsonb_build_object('name', f.name, 'members', f.m) order by f.m desc)
       from (select fam.name, (select count(*) from memberships ms where ms.family_id = fam.id) as m from families fam) f
@@ -107,4 +101,5 @@ $$;
 revoke all on function admin_insights() from public;
 grant execute on function admin_insights() to service_role;
 
-select count(*) as groups from families;
+-- Pin the search path on the older usage function too (Supabase security advisor).
+alter function admin_usage() set search_path = public;
