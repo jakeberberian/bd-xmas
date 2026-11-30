@@ -264,7 +264,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(/1 of \d+ wrapped/.test(jake.appEl.innerHTML), 'per-person progress shows wrapped count');
   const ownerOfQuilt = jake.gt.state().items.find((i) => i.id === quilt.id).owner;
   await jake.gt.act('doneOn', ownerOfQuilt);
-  check(jake.gt.state().shop.done[ownerOfQuilt] === true && /All set for/.test(jake.appEl.innerHTML), 'person can be checked off as done');
+  check(jake.gt.state().shop.done[ownerOfQuilt] === true && /All wrapped for/.test(jake.appEl.innerHTML), 'person can be checked off as done');
   check((await jake.raw({ action: 'setDone', forPerson: 'Jake', done: true })).status === 400, 'cannot mark yourself done');
   await jake.gt.act('doneOff', ownerOfQuilt);
   check(!jake.gt.state().shop.done[ownerOfQuilt], 'done can be undone');

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Christmas Gift Lists</title>
 <meta name="description" content="Share Christmas gift lists with your family and friends, and claim gifts without doubling up.">
 <meta name="theme-color" content="#1F4A38" media="(prefers-color-scheme: light)">
@@ -10,6 +11,9 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gift Lists">
 <script defer src="/_vercel/insights/script.js"></script>
 <script>
   window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
@@ -201,7 +205,16 @@ article.card .gb.av { color: var(--muted, #8a8a85); }
 article.card .gb.ot { color: var(--berry); }
 article.card .gb.me { color: var(--accent); }
 article.card .title { padding-right: 46px; }
+.seg4 button { position: relative; }
 .seg4 button svg { width: 20px; height: 20px; }
+.seg4 button[aria-pressed="true"] svg { color: var(--accent); }
+.seg4 button.wr[aria-pressed="true"] { border-color: var(--berry); background: color-mix(in srgb, var(--berry) 12%, var(--card)); color: var(--berry); }
+.seg4 button.wr[aria-pressed="true"] svg { color: var(--berry); }
+.seg4 button.wr.pop svg { animation: wob .9s ease; }
+.seg4 .spk { top: 18px; left: 50%; right: auto; margin-left: -15px; }
+.tipcard { display: flex; flex-direction: column; gap: 10px; background: var(--tint); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.tipsteps { margin: 8px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+.tipbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .pprog { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .pprog div { height: 100%; background: var(--accent); border-radius: 3px; transition: width .4s; }
 .alldone { position: relative; display: flex; align-items: center; gap: 12px; background: var(--tint); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 14px; }
@@ -464,6 +477,19 @@ function tipVisible() {
   try { if (localStorage.getItem('bdx_tip')) return false; } catch (e) {}
   return true;
 }
+function tipHTML() {
+  if (!tipVisible()) return '';
+  var ua = ''; try { ua = navigator.userAgent; } catch (e) {}
+  var ios = /iPhone|iPad|iPod/i.test(ua);
+  var shareIc = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M10 12V3M6.5 6.5L10 3l3.5 3.5M5 9H4v8h12V9h-1"/></svg>';
+  var how = ios ? '<li>Tap the Share button ' + shareIc + ' in Safari</li><li>Choose <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li>'
+    : ui.installEv ? '' : '<li>Tap the <b>\u22ee</b> menu in your browser</li><li>Choose <b>Add to Home screen</b> (or Install app)</li>';
+  return '<div class="tipcard"><div class="tiptxt"><b>Keep this on your phone</b><div class="small muted">Add it to your home screen and it opens like an app, with no address to remember.</div>' +
+    (how ? '<ol class="tipsteps">' + how + '</ol>' : '') + '</div><div class="tipbtns">' +
+    (!ios && ui.installEv ? '<button type="button" class="btn primary" data-a="installApp">Add to home screen</button>' : '') +
+    '<button type="button" class="btn quiet" data-a="tipHide">Not now</button></div></div>';
+}
+try { window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ui.installEv = e; if (state.me && ui.view === 'lists') render(); }); } catch (e) {}
 function activeFam() {
   var f = state.families || [];
   for (var i = 0; i < f.length; i++) if (f[i].id === ui.family) return f[i];
@@ -660,7 +686,7 @@ function viewLists() {
       detailsHTML(it) + statusHTML(it) + '</article>';
   }).join('');
   if (!items.length) cards = '<div class="panel muted">' + esc(sel) + ' has not added anything yet.</div>';
-  var tip = tipVisible() ? '<div class="banner"><div>Tip: add this to your home screen so it opens like an app. On iPhone tap Share, then Add to Home Screen. On Android open the browser menu, then Add to Home screen.</div><button type="button" class="btn quiet" data-a="tipHide">Got it</button></div>' : '';
+  var tip = tipHTML();
   if (!others.length) {
     return '<main class="content">' + topbar('Gift lists') + errBanner() + countdownHTML() + famChips() + welcomeHTML(af) + tip +
       '<div class="panel"><h2>Just you so far</h2><div class="muted">Nobody else is in ' + esc(af ? af.name : 'this group') + ' yet. Send them the group code' + (af ? ': <b style="letter-spacing:.06em;color:var(--ink)">' + esc(af.code) + '</b>' : '.') + '</div>' +
@@ -717,11 +743,10 @@ function viewShop() {
     var isDone = !!dn[p.name], allW = act.length > 0 && nW === act.length;
     var prog = act.length ? '<div class="small muted">' + nW + ' of ' + act.length + ' wrapped</div><div class="pprog" role="img" aria-label="' + nW + ' of ' + act.length + ' wrapped"><div style="width:' + (nW / act.length * 100) + '%"></div></div>' : '';
     var doneBar = isDone
-      ? '<div class="alldone' + (ui.celebrate === p.name ? ' pop' : '') + '"><span class="ck">' + ICON.check + '</span><span class="txt">All set for ' + esc(p.name) + '</span>' + (ui.celebrate === p.name ? sparkles() : '') +
+      ? '<div class="alldone' + (ui.celebrate === p.name ? ' pop' : '') + '"><span class="ck">' + ICON.check + '</span><span class="txt">All wrapped for ' + esc(p.name) + '</span>' + (ui.celebrate === p.name ? sparkles() : '') +
         '<button type="button" class="btn quiet" data-a="showDone" data-v="' + esc(p.name) + '">' + (ui.openDone[p.name] ? 'Hide gifts' : 'Show gifts') + '</button>' +
         '<button type="button" class="btn quiet" data-a="doneOff" data-v="' + esc(p.name) + '">Undo</button></div>'
-      : '<button type="button" class="btn' + (allW ? ' primary' : '') + '" style="align-self:flex-start" data-a="doneOn" data-v="' + esc(p.name) + '">' + ICON.check + ' Done shopping for ' + esc(p.name) + '</button>' +
-        (allW ? '<div class="small nudge">Everything is wrapped. Mark ' + esc(p.name) + ' as done?</div>' : '');
+      : '<button type="button" class="btn' + (allW ? ' primary' : '') + '" style="align-self:flex-start" data-a="doneOn" data-v="' + esc(p.name) + '">' + ICON.check + ' All wrapped for ' + esc(p.name) + '</button>';
     head += prog + doneBar;
     if (isDone && !ui.openDone[p.name]) return head;
     var cards = list.map(function (it) {
@@ -731,11 +756,10 @@ function viewShop() {
           '<div class="row"><span class="pill">Removed by ' + esc(it.owner) + '</span><button type="button" class="btn" data-a="dismiss" data-v="' + it.id + '">Dismiss</button></div></article>';
       }
       var cs = stOf(c);
-      var seg = STATUS.map(function (s) { return '<button type="button" data-a="status" data-v="' + it.id + '|' + s.id + '" aria-pressed="' + (cs === s.id) + '">' + s.icon + s.label + '</button>'; }).join('');
+      var seg = STATUS.map(function (s) { return '<button type="button" data-a="status" data-v="' + it.id + '|' + s.id + '" aria-pressed="' + (cs === s.id) + '"' + (s.id === 'wrapped' ? ' class="wr' + (ui.pop === it.id ? ' pop' : '') + '"' : '') + '>' + s.icon + s.label + (s.id === 'wrapped' && ui.pop === it.id ? sparkles() : '') + '</button>'; }).join('');
       var est = estimate(it);
       var lbl = it.mode === 'group' ? 'Your share' : 'You paid';
-      var mk = cs === 'wrapped' ? giftBox('mc').replace('class="gb ', 'class="gb' + (ui.pop === it.id ? ' pop' : '') + ' ') : STATUS.filter(function (x) { return x.id === cs; })[0].icon.replace('<svg ', '<svg class="gb ' + (cs === 'planned' ? 'av' : 'me') + '" ');
-      return '<article class="card' + (cs === 'wrapped' ? ' wrapped' : '') + '">' + mk + (ui.pop === it.id ? sparkles() : '') + '<button type="button" class="title" data-a="open" data-v="' + it.id + '">' + esc(it.name) + '</button>' +
+      return '<article class="card">' + '<button type="button" class="title" data-a="open" data-v="' + it.id + '">' + esc(it.name) + '</button>' +
         (it.price ? '<div class="price">List price: ' + esc(it.price) + '</div>' : '') +
         '<div class="seg4" role="group" aria-label="Status of ' + esc(it.name) + '">' + seg + '</div>' +
         '<div class="amt-row"><label for="sp-' + it.id + '" class="small muted">' + lbl + '</label>' +
@@ -1319,6 +1343,7 @@ async function act(a, v) {
       if (await mut('setBudget', { forPerson: ui.budgetEdit || '', amount: amt })) ui.budgetEdit = null;
       render(); break;
     }
+    case 'installApp': try { ui.installEv.prompt(); await ui.installEv.userChoice; } catch (e) {} ui.installEv = null; ui.tipHidden = true; try { localStorage.setItem('bdx_tip', '1'); } catch (e) {} render(); break;
     case 'tipHide': ui.tipHidden = true; try { localStorage.setItem('bdx_tip', '1'); } catch (e) {} render(); break;
     case 'admin': ui.menu = false; if (await mut('adminInfo')) go('admin'); else render(); break;
     case 'resetPin':
