@@ -244,17 +244,18 @@ body.busy::before { content: ''; position: fixed; top: 0; left: 0; height: 3px; 
 @media (prefers-reduced-motion: reduce) { .skel div { animation: none; } }
 .hdr-cd { position: relative; z-index: 1; margin-top: 8px; display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 .cdt { min-width: 46px; padding: 5px 6px 4px; border-radius: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.24); text-align: center; line-height: 1.1; }
-.cdt b { display: block; font-family: var(--display); font-size: 20px; font-weight: 800; color: #f0dca5; }
+.cdt b { display: flex; justify-content: center; height: 1em; line-height: 1; overflow: hidden; font-family: var(--display); font-size: 20px; font-weight: 800; color: #f0dca5; }
+.dg { display: block; height: 1em; overflow: hidden; }
+.dgs { display: flex; flex-direction: column; transition: transform .7s cubic-bezier(.45, 0, .2, 1); }
+.dgs i { display: block; height: 1em; line-height: 1em; font-style: normal; }
 .cdt span { display: block; font-size: 10px; letter-spacing: .06em; color: rgba(255,255,255,.75); margin-top: 1px; }
 .cdt.dd { background: var(--berry); border-color: #f0dca5; box-shadow: 0 0 0 0 rgba(240,220,165,.5); animation: cdglow 2.8s ease-in-out infinite; }
 .cdt.dd b { color: #fff; font-size: 24px; }
 .cdt.dd span { color: #fff; }
-.cdt b.tk { animation: cdtick .45s ease-out; }
 .cdl { font-size: 11px; line-height: 1.2; color: rgba(255,255,255,.8); margin-left: 4px; }
 .hdr-cd.done .mc { font-family: var(--display); font-size: 20px; font-weight: 800; color: #f0dca5; animation: tw 2s ease-in-out infinite; }
 @keyframes cdglow { 0%, 100% { box-shadow: 0 0 0 0 rgba(240,220,165,.45); } 50% { box-shadow: 0 0 0 6px rgba(240,220,165,0); } }
-@keyframes cdtick { 0% { transform: translateY(-4px); opacity: .4; } 100% { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .cdt.dd, .cdt b.tk, .hdr-cd.done .mc { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cdt.dd, .hdr-cd.done .mc { animation: none; } .dgs { transition: none; } }
 .hdr .theme-btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.32); color: #fff; }
 .hdr.sub { padding: 8px 16px 54px; align-items: flex-start; margin-bottom: 14px; }
 .hdr.sub .back { color: #fff; opacity: .92; min-height: 40px; position: relative; z-index: 1; }
@@ -406,6 +407,22 @@ article.card.taken .title { opacity: .7; }
   .btn:hover, .chip:hover, .name-btn:hover, .react:hover { filter: brightness(0.97); }
 }
 @media (min-width: 1360px) { #app { max-width: 1240px; } }
+
+.sortbar { display: flex; align-items: center; gap: 8px; }
+.sortbar select { width: auto; min-height: 36px; padding: 4px 28px 4px 10px; font-size: 14px; }
+.sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 70; }
+.sheet { position: fixed; z-index: 71; left: 0; right: 0; bottom: 0; max-width: 460px; margin: 0 auto; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; animation: sheetup .22s ease-out; }
+@keyframes sheetup { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet h2 { font-size: 20px; }
+.sheet .codebox { text-align: center; font-size: 28px; font-weight: 700; letter-spacing: .12em; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--tint); user-select: all; }
+.nudge { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--berry); border-radius: 10px; background: var(--card); }
+.nudge.good { border-left-color: var(--accent); }
+.nudge b { font-size: 16px; }
+.nudge .names { display: flex; flex-wrap: wrap; gap: 6px; }
+.nudge .names span { background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+.sk-n.ok { fill: var(--accent); } .sk-n.drop { fill: var(--berry); }
+.sk-r.ok { fill: var(--accent); opacity: .25; } .sk-r.drop { fill: var(--berry); opacity: .28; }
+.fig .sk-t { fill: var(--ink); font-size: 11px; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
 </style>
 </head>
 <body>
@@ -422,6 +439,7 @@ var MODES = [
 ];
 
 var ui = { extra: null, openDone: {}, pop: null, celebrate: null, view: 'signin', selName: null, err: '', person: null, itemId: null, form: null, menu: false, adding: false, confirmRemove: false, budgetEdit: null, confirmKey: null, usage: null, adminData: null, tipHidden: false, code: null, familyName: '', signinMode: '', family: null, note: '', welcome: '', scope: 'all', tags: [], tagOpen: false, askable: [], draft: '', insights: null, insTable: false };
+try { ui.sort = localStorage.getItem('bdx_sort') || 'pref'; } catch (e) {}
 try { ui.code = localStorage.getItem('bdx_code') || null; ui.family = localStorage.getItem('bdx_fam') || null; } catch (e) {}
 // Groups this device has signed in to, so you never retype a code.
 function savedGroups() { try { var a = JSON.parse(localStorage.getItem('bdx_codes') || '[]'); return Array.isArray(a) ? a.filter(function (g) { return g && g.code; }) : []; } catch (e) { return []; } }
@@ -528,18 +546,25 @@ function daysUntil(iso) {
   return Math.round((t - n) / 86400000);
 }
 function shortDate(iso) { var p = String(iso).split('-'); try { return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString([], { month: 'short', day: 'numeric' }); } catch (e) { return iso; } }
-var XMAS = new Date(2026, 11, 25, 0, 0, 0);
+function xmasYear() { var n = new Date(), y = n.getFullYear(); return (n.getMonth() === 11 && n.getDate() > 26) ? y + 1 : y; }
+function nextXmasISO() { return xmasYear() + '-12-25'; }
 function cdParts() {
-  var ms = XMAS - new Date(); if (ms <= 0) return null;
+  var ms = new Date(xmasYear(), 11, 25) - new Date(); if (ms <= 0) return null;
   var t = Math.floor(ms / 1000);
   return { d: Math.floor(t / 86400), h: Math.floor(t % 86400 / 3600), m: Math.floor(t % 3600 / 60), s: t % 60 };
 }
+var DIGS = '<i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i>';
+function rollNum(str) {
+  var h = '';
+  for (var i = 0; i < str.length; i++) h += '<span class="dg"><span class="dgs" style="transform:translateY(-' + str.charAt(i) + 'em)">' + DIGS + '</span></span>';
+  return h;
+}
 function hdrCd() {
   var p = cdParts();
-  if (!p) return daysUntil('2026-12-25') >= -1 ? '<div class="hdr-cd done"><span class="mc">Merry Christmas</span></div>' : '';
+  if (!p) return daysUntil(nextXmasISO()) >= -1 ? '<div class="hdr-cd done"><span class="mc">Merry Christmas</span></div>' : '';
   function z(n) { return n < 10 ? '0' + n : String(n); }
-  function t(id, n, l, c) { return '<div class="cdt' + (c ? ' ' + c : '') + '"><b id="hc-' + id + '">' + n + '</b><span>' + l + '</span></div>'; }
-  return '<div class="hdr-cd" role="timer" aria-label="Time until Christmas">' + t('d', p.d, p.d === 1 ? 'day' : 'days', 'dd') + t('h', z(p.h), 'hrs') + t('m', z(p.m), 'min') + t('s', z(p.s), 'sec', 'ss') + '<div class="cdl">until<br>Christmas</div></div>';
+  function t(id, n, l, c) { return '<div class="cdt' + (c ? ' ' + c : '') + '"><b id="hc-' + id + '" data-v="' + n + '" aria-hidden="true">' + rollNum(String(n)) + '</b><span>' + l + '</span></div>'; }
+  return '<div class="hdr-cd" role="timer" aria-label="' + p.d + ' days, ' + p.h + ' hours until Christmas">' + t('d', p.d, p.d === 1 ? 'day' : 'days', 'dd') + t('h', z(p.h), 'hrs') + t('m', z(p.m), 'min') + t('s', z(p.s), 'sec', 'ss') + '<div class="cdl">until<br>Christmas</div></div>';
 }
 function countdownHTML() {
   var af0 = activeFam(), sb = af0 && af0.shopBy;
@@ -550,13 +575,19 @@ function countdownHTML() {
 }
 // Ticks the numbers in place once a second, without redrawing the page.
 function z2(n) { return n < 10 ? '0' + n : String(n); }
+function setRoll(el, str) {
+  if (el.getAttribute('data-v') === str) return;
+  var cols = el.querySelectorAll('.dgs');
+  if (cols.length !== str.length) { el.innerHTML = rollNum(str); }
+  else for (var i = 0; i < str.length; i++) cols[i].style.transform = 'translateY(-' + str.charAt(i) + 'em)';
+  el.setAttribute('data-v', str);
+}
 setInterval(function () {
   var p = cdParts(), el;
   if (!p || !document.getElementById('hc-d')) return;
   [['d', p.d], ['h', p.h], ['m', p.m], ['s', p.s]].forEach(function (x) {
     el = document.getElementById('hc-' + x[0]); if (!el) return;
-    var t = x[0] === 'd' ? String(x[1]) : z2(x[1]);
-    if (el.textContent !== t) { el.textContent = t; if (x[0] === 's') { el.classList.remove('tk'); void el.offsetWidth; el.classList.add('tk'); } }
+    setRoll(el, x[0] === 'd' ? String(x[1]) : z2(x[1]));
   });
 }, 1000);
 function fmtAgo(iso) {
@@ -592,7 +623,7 @@ function tipHTML() {
     how = ui.installEv ? '' : '<li>In Chrome, tap the <b>\u22ee</b> menu at the top right</li><li>Choose <b>Add to Home screen</b> (or <b>Install app</b>)</li><li>Tap <b>Add</b></li>';
   }
   var bubble = '<div class="tipbub ' + pos + '" role="dialog" aria-label="How to add to Home Screen"><ol class="tipsteps" style="margin:0">' + how + '</ol><button type="button" class="btn primary" style="margin-top:10px;width:100%" data-a="tipShow">Got it</button></div>';
-  return '<div class="tipcard"><div class="tiptxt"><b>Keep this on your phone</b><div class="small muted">Add it to your home screen and it opens like an app, with no address to remember. You will sign in once more there, since it keeps its own login.</div>' + chips +
+  return '<div class="tipcard"><div class="tiptxt"><b>Keep this on your phone</b><div class="small muted">Opens like an app. You will sign in once more there.</div>' + chips +
     '</div><div class="tipbtns">' +
     (!ios && ui.installEv ? '<button type="button" class="btn primary" data-a="installApp">Add to home screen</button>' : (how ? '<button type="button" class="btn primary" data-a="tipShow">Show me where</button>' : '')) +
     '<button type="button" class="btn quiet" data-a="tipHide">Not now</button></div></div>' +
@@ -690,7 +721,7 @@ var DECO = garlandSVG() + '<svg class="deco snow" viewBox="0 0 110 30" aria-hidd
   '<g class="orn o3"><path d="M100 0v19" stroke="#fff" stroke-opacity=".5" stroke-width="1"/><rect x="97" y="18" width="6" height="4" rx="1" fill="#d9b868"/><circle cx="100" cy="30" r="8" fill="#8fc3a8"/><circle cx="97" cy="27" r="1.8" fill="#fff" fill-opacity=".6"/></g></svg>' +
   '<svg class="deco branch" viewBox="0 0 120 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 12h116M14 12l-5-8M14 12l-5 8M32 12l-5-9M32 12l-5 9M50 12l-5-9M50 12l-5 9M68 12l-5-9M68 12l-5 9M86 12l-5-9M86 12l-5 9M104 12l-4-7M104 12l-4 7"/></svg>' +
   '<svg class="wave" viewBox="0 0 390 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22V14c20-2 30 4 50 0s30-6 52-1 32 4 54-1 34-4 56 1 34 4 54-1 34-4 56 1 34 2 34 2H390V22z"/></svg>';
-function brandHTML() { return '<header class="hdr big"><div class="brand-theme">' + themeBtn() + '</div><h1 class="brand">Christmas Gift Lists<small>2026</small></h1>' + DECO + '</header>'; }
+function brandHTML() { return '<header class="hdr big"><div class="brand-theme">' + themeBtn() + '</div><h1 class="brand">Christmas Gift Lists<small>' + xmasYear() + '</small></h1>' + DECO + '</header>'; }
 function savedGroupsHTML() {
   var g = savedGroups(); if (!g.length) return '';
   return '<div class="field"><div class="lbl">Your groups</div><div class="stack">' + g.map(function (x) {
@@ -704,7 +735,7 @@ function viewCode() {
     savedGroupsHTML() +
     '<div class="field"><label for="code">' + (savedGroups().length ? 'Or enter a different code' : 'Group code') + '</label>' +
     '<input id="code" class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XMAS-ABC123" value="' + esc(loadDraft()) + '" style="letter-spacing:.08em">' +
-    '<div class="small muted">Tip: copy the whole invite message and paste it here. We find the code for you.</div></div>' +
+    '<div class="small muted">Paste the whole invite message. We find the code.</div></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
     '<div class="stack"><button type="button" class="btn primary block" data-a="codeGo">Find my name</button>' +
     '<div class="small muted" style="text-align:center">or</div>' +
@@ -717,7 +748,7 @@ function viewStart() {
     '<div class="field"><label for="fam-name">Group name</label><input id="fam-name" class="input" type="text" maxlength="40" autocomplete="off" placeholder="e.g. The Smiths, Cousins, Book club"></div>' +
     '<div class="field"><label for="st-name">Your name</label><input id="st-name" class="input" type="text" maxlength="30" autocomplete="off" placeholder="Add a last initial if someone shares your name"></div>' +
     '<div class="field"><label for="st-pin">Pick a 4-digit PIN</label><input id="st-pin" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="letter-spacing:.4em;font-size:20px">' +
-    '<div class="small muted">It is just a spoiler guard, not a bank password.</div></div>' +
+    '<div class="small muted">It just keeps lists private.</div></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
     '<button type="button" class="btn primary block" data-a="startFamily">Create group</button></main>';
 }
@@ -745,7 +776,7 @@ function viewSignin() {
     '<div class="field"><div class="lbl">Who\'s looking?</div><div class="names">' + names + '</div>' + addBox + '</div>' +
     '<div class="field"><label for="pin">Your PIN</label>' +
     '<input id="pin" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="letter-spacing:.4em;font-size:20px">' +
-    '<div class="small muted">' + pinHelp + ' It is just a spoiler guard, not a bank password.</div></div>' +
+    '<div class="small muted">' + pinHelp + ' It just keeps lists private.</div></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
     '<button type="button" class="btn primary block" data-a="signin">Open the lists</button>' +
     '</main>';
@@ -792,6 +823,36 @@ function alsoGetting(sel) {
   return '<div class="panel" style="gap:4px"><h2 style="font-size:16px">Also getting ' + esc(sel) + '</h2><div class="small muted">Not on the list. ' + esc(sel) + ' can\'t see this.</div>' +
     ex.map(function (x) { return '<div class="exrow"><span>' + esc(x.name) + '</span><span class="muted">' + esc(x.by) + '</span></div>'; }).join('') + '</div>';
 }
+
+var SORTS = [['pref', 'Most wanted'], ['pl', 'Price: low to high'], ['ph', 'Price: high to low'], ['az', 'A to Z']];
+function priceNum(p) { var m = String(p || '').replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; }
+function sortKey() { var k = ui.sort; return SORTS.some(function (x) { return x[0] === k; }) ? k : 'pref'; }
+function sortItems(list) {
+  var k = sortKey(); if (k === 'pref') return list;
+  var c = list.slice();
+  c.sort(function (a, b) {
+    if (k === 'az') return String(a.name).toLowerCase() < String(b.name).toLowerCase() ? -1 : 1;
+    var x = priceNum(a.price), y = priceNum(b.price);
+    if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1;
+    return k === 'pl' ? x - y : y - x;
+  });
+  return c;
+}
+function sortCtl() {
+  return '<div class="sortbar"><label for="sort-sel" class="muted small">Sort</label><select id="sort-sel" class="input" data-sort="1">' +
+    SORTS.map(function (x) { return '<option value="' + x[0] + '"' + (sortKey() === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>';
+}
+function sheetHTML() {
+  if (!ui.sheet) return '';
+  var fm = null; (state.families || []).forEach(function (f) { if (f.id === ui.sheet.id) fm = f; });
+  if (!fm) return '';
+  return '<div class="sheet-bg" data-a="sheetClose"></div><div class="sheet" role="dialog" aria-label="Invite to ' + esc(fm.name) + '">' +
+    '<h2>Invite to ' + esc(fm.name) + '</h2><div class="codebox">' + esc(fm.code) + '</div>' +
+    '<button type="button" class="btn primary block" data-a="shareInvite" data-v="' + esc(fm.id) + '">Share invite</button>' +
+    '<button type="button" class="btn block" data-a="copyCode" data-v="' + esc(fm.id) + '">Copy code only</button>' +
+    '<div class="small muted" role="status" style="text-align:center;min-height:18px">' + esc(ui.sheet.note || '') + '</div>' +
+    '<button type="button" class="btn quiet block" data-a="sheetClose">Done</button></div>';
+}
 function viewLists() {
   var me = state.me;
   var af = activeFam();
@@ -799,11 +860,10 @@ function viewLists() {
   var sel = (ui.person && others.some(function (p) { return p.name === ui.person; })) ? ui.person : (others[0] ? others[0].name : null);
   var items = state.items.filter(function (i) { return i.owner === sel && (!i.removed || i.claims.indexOf(me) > -1); });
   var active = items.filter(function (i) { return !i.removed; });
-  var spoken = active.filter(function (i) { return i.claims.length > 0; }).length;
   var chips = others.map(function (p) {
     return '<button type="button" class="chip" data-a="person" data-v="' + esc(p.name) + '" aria-pressed="' + (p.name === sel) + '">' + esc(p.name) + '</button>';
   }).join('');
-  var cards = items.map(function (it) {
+  var cards = sortItems(items).map(function (it) {
     var gst = it.claims.indexOf(me) > -1 ? 'mc' : (it.claims.length || it.others) ? 'ot' : 'av';
     return '<article class="card' + (it.claims.indexOf(me) > -1 ? ' mine' : '') + '">' + (it.removed ? '' : giftBox(gst, ui.shut === it.id && gst === 'mc')) + '<button type="button" class="title" data-a="open" data-v="' + it.id + '">' + esc(it.name) + '</button>' +
       detailsHTML(it) + statusHTML(it) + '</article>';
@@ -814,14 +874,13 @@ function viewLists() {
     return '<main class="content">' + topbar('Gift lists') + errBanner() + countdownHTML() + famChips() + welcomeHTML(af) + tip +
       '<div class="panel"><h2>Just you so far</h2><div class="muted">Nobody else is in ' + esc(af ? af.name : 'this group') + ' yet. Send them the group code' + (af ? ': <b style="letter-spacing:.06em;color:var(--ink)">' + esc(af.code) + '</b>' : '.') + '</div>' +
       (ui.note ? '<div class="banner"><div>' + esc(ui.note) + '</div></div>' : '') +
-      (af ? '<button type="button" class="btn primary" style="align-self:flex-start" data-a="copyInvite" data-v="' + esc(af.id) + '">Copy invite</button>' : '') + '</div></main>' + nav('lists');
+      (af ? '<button type="button" class="btn primary" style="align-self:flex-start" data-a="invite" data-v="' + esc(af.id) + '">Invite</button>' : '') + '</div></main>' + nav('lists');
   }
   return '<main class="content">' + topbar('Gift lists') + errBanner() + countdownHTML() + famChips() + welcomeHTML(af) + tip +
     '<div class="split-body"><div class="chips" role="group" aria-label="Whose list">' + chips + '</div>' +
     '<section style="display:flex;flex-direction:column;gap:14px;min-width:0">' +
-    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2>' + esc(sel) + '\'s list</h2>' +
-    '<span class="small muted">' + active.length + ' items · ' + spoken + ' spoken for</span></div>' +
-    (active.length > 1 ? '<div class="sort-note">Top is what ' + esc(sel) + ' wants most.</div>' : '') +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>' + esc(sel) + '\'s list</h2>' +
+    (active.length > 1 ? sortCtl() : '') + '</div>' +
     '<div class="cards wide">' + cards + '</div>' + alsoGetting(sel) + '</section></div></main>' + nav('lists');
 }
 
@@ -837,7 +896,7 @@ function extraForm(to) {
   return '<div class="panel" style="gap:10px"><h2 style="font-size:16px">Add a gift that\'s not on their list</h2>' +
     '<div class="field"><label for="x-to">For</label><select id="x-to" class="input">' + opts + '</select></div>' +
     '<div class="field"><label for="x-name">What is it?</label><input id="x-name" class="input" type="text" maxlength="100" placeholder="e.g. Carry-on luggage"></div>' +
-    '<div class="small muted">Everyone else in your groups will see you\'re getting it, so no one doubles up. The person it\'s for won\'t.</div>' +
+    '<div class="small muted">Others in your groups see it is taken. The person it\'s for never does.</div>' +
     '<div class="row"><button type="button" class="btn primary" data-a="xadd">Add gift</button><button type="button" class="btn quiet" data-a="xcancel">Cancel</button></div></div>';
 }
 function extraCard(x) {
@@ -847,6 +906,13 @@ function extraCard(x) {
     '<div class="seg4" role="group" aria-label="Status of ' + esc(x.name) + '">' + seg + '</div>' +
     '<div class="pay-row"><label for="xs-' + x.id + '" class="muted">You paid</label><div class="money"><span aria-hidden="true">$</span><input id="xs-' + x.id + '" type="text" inputmode="decimal" data-xspent="' + x.id + '" placeholder="0" value="' + ((x.spent !== null && x.spent !== undefined) ? esc(x.spent) : '') + '"></div></div></article>';
 }
+function allWrappedFor(name) {
+  var cl = state.shop.claims, n = 0, w = 0;
+  state.items.forEach(function (it) { if (it.owner === name && cl[it.id] && !it.removed) { n++; if (stOf(cl[it.id]) === 'wrapped') w++; } });
+  (state.shop.extras || []).forEach(function (x) { if (x.forPerson === name) { n++; if (x.status === 'wrapped') w++; } });
+  return n > 0 && n === w;
+}
+function celebrate(name) { ui.celebrate = name; ui.openDone[name] = true; later(function () { ui.celebrate = null; }, 1800); }
 var TSLOTS = [[0, -52], [-6, -38], [6, -38], [-14, -27], [0, -29], [14, -27], [-20, -13], [-7, -15], [7, -15], [20, -13], [-12, -2], [12, -2]], TCOL = ['#c4545f', '#e8cf8a', '#8fc3a8', '#f0dca5'];
 var PCOL = [['#c4545f', '#f0dca5'], ['#8fc3a8', '#c4545f'], ['#e8cf8a', '#c4545f'], ['#f0dca5', '#2f6b4f']];
 function treeTracker(N, lit) {
@@ -888,16 +954,15 @@ function viewShop() {
     (exBy[n] || []).forEach(function (x) { spentB += x.spent || 0; });
   });
   var left = anyB ? overall - spentB : null;
-  var summary = '<div class="panel"><h2>Your shopping</h2>' + (nAll ? '<div class="trk">' + treeTracker(nAll, nWr) + '<div><b>' + nWr + ' of ' + nAll + ' wrapped</b><div class="small muted">' + (nWr === nAll ? 'Every gift is wrapped' : 'Each wrapped gift goes under the tree') + '</div></div></div>' : '') +
-    '<div class="small muted">' + (toBuy ? toBuy + (toBuy === 1 ? ' gift' : ' gifts') + ' still to buy' : (mine.length || extras.length ? 'Everything is bought. Nice.' : 'Nothing claimed yet')) + (allNames().length ? ' · ' + allNames().filter(function (n) { return dn[n]; }).length + ' of ' + allNames().length + ' people done' : '') + '</div>' +
+  var summary = '<div class="panel"><h2>Your shopping</h2>' + (nAll ? '<div class="trk">' + treeTracker(nAll, nWr) + '<div><b>' + nWr + ' of ' + nAll + ' wrapped</b><div class="small muted">' + (nWr === nAll ? 'Every gift is wrapped' : (nAll - nWr) + ' left to wrap') + '</div></div></div>' : '') +
     '<div class="stats"><div class="stat"><b>' + fmt$(paid) + '</b><span>Spent</span></div>' +
     '<div class="stat"><b>' + fmt$(planned) + '</b><span>Still to spend</span></div>' +
     (left !== null ? '<div class="stat' + (left < 0 ? ' over' : '') + '"><b>' + (left < 0 ? '-' + fmt$(-left) : fmt$(left)) + '</b><span>' + (left < 0 ? 'Over budget' : 'Budget left') + '</span></div>'
       : '<div class="stat"><b>' + fmt$(total) + '</b><span>Total</span></div>') + '</div>' +
     '<div class="obud"><div class="rw2"><b>Overall budget</b><span>' + (anyB ? fmt$(overall) : 'Not set') + '</span></div>' +
     (anyB && overall ? '<div class="bar' + (spentB > overall ? ' over' : '') + '" role="img" aria-label="' + Math.round(spentB / overall * 100) + ' percent of overall budget"><div style="width:' + Math.min(100, spentB / overall * 100) + '%"></div></div>' : '') +
-    '<div class="small muted">' + (anyB ? fmt$(spentB) + ' spent so far. This adds up everyone\'s budget below.' : 'Set a budget for anyone below and it adds up here.') + '</div></div>' +
-    '<div class="small muted">Your amounts and statuses are private.</div></div>';
+    (anyB ? '' : '<div class="small muted">Set a budget for anyone below.</div>') + '</div>' +
+    '<div class="small muted">Only you can see this page.</div></div>';
   var sections = state.people.filter(function (p) { return p.name !== state.me; }).map(function (p) {
     var list = byOwner[p.name] || [], xl = exBy[p.name] || [], sum = 0;
     list.forEach(function (it) { if (!it.removed) sum += cost(it); });
@@ -913,15 +978,14 @@ function viewShop() {
     var act = list.filter(function (it) { return !it.removed; });
     var nW = act.filter(function (it) { return stOf(cl[it.id]) === 'wrapped'; }).length + xl.filter(function (x) { return x.status === 'wrapped'; }).length;
     act = act.concat(xl);
-    var isDone = !!dn[p.name], allW = act.length > 0 && nW === act.length;
+    var allW = act.length > 0 && nW === act.length, isDone = allW;
     var none = act.length === 0;
     var prog = act.length ? '<div class="small muted">' + nW + ' of ' + act.length + ' wrapped</div>' : '';
     var doneBar = isDone
       ? '<div class="alldone' + (ui.celebrate === p.name ? ' pop' : '') + '"><span class="ck">' + ICON.check + '</span><span class="txt">All wrapped for ' + esc(p.name) + '</span>' + (ui.celebrate === p.name ? sparkles() : '') +
-        '<button type="button" class="btn quiet" data-a="showDone" data-v="' + esc(p.name) + '">' + (ui.openDone[p.name] ? 'Hide gifts' : 'Show gifts') + '</button>' +
-        '<button type="button" class="btn quiet" data-a="doneOff" data-v="' + esc(p.name) + '">Undo</button></div>'
-      : '<button type="button" class="btn' + (allW ? ' primary' : '') + '" style="align-self:flex-start" data-a="doneOn" data-v="' + esc(p.name) + '">' + ICON.check + ' All wrapped for ' + esc(p.name) + '</button>';
-    head += '<div class="linkbar">' + bbtn + xbtn + '</div>' + (ui.extra && ui.extra.to === p.name ? extraForm(p.name) : '') + prog + (none ? '<div class="small muted">No gifts yet. Claim one from ' + esc(p.name) + '\'s list or add your own.</div>' : doneBar);
+        '<button type="button" class="btn quiet" data-a="showDone" data-v="' + esc(p.name) + '">' + (ui.openDone[p.name] ? 'Hide gifts' : 'Show gifts') + '</button></div>'
+      : prog;
+    head += '<div class="linkbar">' + bbtn + xbtn + '</div>' + (ui.extra && ui.extra.to === p.name ? extraForm(p.name) : '') + (none ? '<div class="small muted">No gifts yet</div>' : doneBar);
     if (isDone && !ui.openDone[p.name]) return '<section class="shopsec">' + head + '</section>';
     var cards = list.map(function (it) {
       var c = cl[it.id];
@@ -945,9 +1009,8 @@ function viewShop() {
     cards += xl.map(extraCard).join('');
     return '<section class="shopsec">' + head + (cards ? '<div class="cards wide">' + cards + '</div>' : '') + '</section>';
   }).join('');
-  var addTop = ui.extra && !ui.extra.to ? extraForm('') : '<button type="button" class="btn" style="align-self:flex-start" data-a="xopen" data-v="">' + ICON.plus + ' Add a gift you\'re getting on your own</button>';
-  if (!mine.length && !extras.length) sections = '<div class="panel muted">Claim a gift from someone\'s list, or add one of your own.</div>' + sections; // '<div class="panel muted">Claim a gift from someone\'s list, or add one of your own.</div>';
-  return '<main class="content">' + topbar('My shopping') + errBanner() + countdownHTML() + famChips() + '<div class="shop-body"><div class="shop-side">' + summary + '</div><div class="shop-main">' + addTop + sections + '</div></div></main>' + nav('shop');
+  if (!mine.length && !extras.length) sections = '<div class="panel muted">Claim a gift from someone\'s list, or add your own under a name below.</div>' + sections; // '<div class="panel muted">Claim a gift from someone\'s list, or add one of your own.</div>';
+  return '<main class="content">' + topbar('My shopping') + errBanner() + countdownHTML() + famChips() + '<div class="shop-body"><div class="shop-side">' + summary + '</div><div class="shop-main">' + sections + '</div></div></main>' + nav('shop');
 }
 
 function welcomeHTML(f) { return f && f.welcome ? '<div class="welcome">' + esc(f.welcome) + '<span class="by">Note for ' + esc(f.name) + '</span></div>' : ''; }
@@ -971,11 +1034,11 @@ function viewFamilies() {
       '<span class="badge">' + (f.role === 'admin' ? 'Admin' : 'Member') + '</span></div>' +
       '<div class="small muted">' + members + '</div>' +
       '<div class="small">Group code: <b style="letter-spacing:.06em">' + esc(f.code) + '</b></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="copyInvite" data-v="' + esc(f.id) + '">Copy invite</button>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="invite" data-v="' + esc(f.id) + '">Invite</button>' +
       (fs.length > 1 ? confirmBtn('leave:' + f.id, 'Leave group', 'Tap again to leave', 'leaveFamily', f.id) : '') + '</div></div>';
   }).join('');
   return '<main class="content narrow">' + subbar('tab', 'lists', 'Back', 'Groups') + errBanner() + (ui.note ? '<div class="banner"><div>' + esc(ui.note) + '</div></div>' : '') +
-    '<div class="small muted">Your list is visible in every group you are in. Claims show a name only to people who share a group with the claimer. Comments go to everyone who can see the list, or to one group you pick.</div>' + cards +
+    '<div class="small muted">Your list shows in every group you are in.</div>' + cards +
     '<div class="panel"><h2>Join another group</h2><div class="inline-form"><label for="join-code" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Group code</label>' +
     '<input id="join-code" class="input" type="text" autocomplete="off" autocapitalize="characters" placeholder="XMAS-ABC123"><button type="button" class="btn primary" data-a="joinFamily">Join</button></div></div>' +
     '<div class="panel"><h2>Start a new group</h2><div class="inline-form"><label for="new-fam" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Group name</label>' +
@@ -1004,18 +1067,23 @@ function viewAdmin() {
       '<div class="inline-form"><label class="sr" for="rename-' + esc(f.id) + '" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Group name</label><input id="rename-' + esc(f.id) + '" class="input" type="text" maxlength="40" value="' + esc(f.name) + '">' +
       '<button type="button" class="btn" data-a="renameFamily" data-v="' + esc(f.id) + '">Rename</button></div>' +
       '<div class="small">Group code: <b style="letter-spacing:.06em">' + esc(f.code) + '</b></div>' +
-      '<div class="small muted">Anyone with the code can join. If it gets out, make a new one and remove anyone who should not be here.</div>' +
+      '<div class="small muted">Anyone with the code can join.</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' + confirmBtn('code:' + f.id, 'Make a new code', 'Tap again. The old code stops working', 'newCode', f.id) + '</div>' +
-      '<div class="lbl" style="margin-top:6px">Welcome note</div><div class="small muted">Shown at the top of the lists and on the sign-in screen for this group. House rules, a gift limit, where to meet.</div>' +
+      '<div class="lbl" style="margin-top:6px">Welcome note</div><div class="small muted">Shown on the lists and sign-in. Rules, gift limit, where to meet.</div>' +
       '<label for="welcome-' + esc(f.id) + '" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Welcome note</label>' +
       '<textarea id="welcome-' + esc(f.id) + '" class="input" rows="3" maxlength="400" placeholder="e.g. $50 limit per person. Shop by Dec 15.">' + esc(f.welcome || '') + '</textarea>' +
       '<div style="display:flex;gap:8px"><button type="button" class="btn primary" data-a="welcomeSave" data-v="' + esc(f.id) + '">Save note</button>' + (f.welcome ? '<button type="button" class="btn quiet" data-a="welcomeClear" data-v="' + esc(f.id) + '">Remove note</button>' : '') + '</div>' +
-      '<div class="lbl" style="margin-top:6px">Shop-by date</div><div class="small muted">Shows under the Christmas countdown for this group.</div>' +
+      '<div class="lbl" style="margin-top:6px">Shop-by date</div><div class="small muted">Shows under the countdown.</div>' +
       '<div class="inline-form"><label for="shopby-' + esc(f.id) + '" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Shop-by date</label><input id="shopby-' + esc(f.id) + '" class="input" type="date" value="' + esc(f.shopBy) + '">' +
       '<button type="button" class="btn primary" data-a="shopBySave" data-v="' + esc(f.id) + '">Save</button>' + (f.shopBy ? '<button type="button" class="btn quiet" data-a="shopByClear" data-v="' + esc(f.id) + '">Remove</button>' : '') + '</div>' +
-      '<div class="lbl" style="margin-top:6px">People</div><div class="small muted">Reset PIN: they pick a new one next time and are signed out everywhere. Removing someone who is only in this group deletes them and their list. If they are in several groups, only an admin of all of them can reset their PIN.</div>' + members + '</div>';
+      '<div class="lbl" style="margin-top:6px">People</div><div class="small muted">Reset PIN signs them out everywhere. Removing someone only in this group deletes their account.</div>' + members + '</div>';
   }).join('');
-  return '<main class="content narrow">' + subbar('tab', 'lists', 'Back', 'Admin') + errBanner() + cards + '</main>';
+  var ro = ui.rollover, roPanel = '';
+  if (state.superAdmin && ro) {
+    roPanel = '<div class="panel"><h2>New year</h2><div class="small muted">' + (ro.allowed ? 'Saves a copy of this year, then clears lists, claims, comments and budgets. People and groups stay.' : 'Opens December 26, after Christmas.') + '</div>' +
+      (ro.allowed ? confirmBtn('rollover', 'Start ' + (ro.year + 1), 'Tap again to start the new year', 'rolloverYear', 'x') : '<button type="button" class="btn" disabled aria-disabled="true">Start ' + (ro.year + 1) + '</button>') + '</div>';
+  }
+  return '<main class="content narrow">' + subbar('tab', 'lists', 'Back', 'Admin') + errBanner() + cards + roPanel + '</main>';
 }
 
 function viewDetail() {
@@ -1078,7 +1146,7 @@ function viewInbox() {
   var list = (state.inbox || []).map(function (n) {
     if (n.kind === 'ask') {
       var body = '<div><b>Someone</b> has a question about <b>' + esc(n.itemName) + '</b> <span class="muted">on your list</span></div>' +
-        '<div class="snip">“' + esc(n.text) + '”</div><div class="small muted">' + esc(fmtAgo(n.at)) + (n.answered ? ' · Answered' : (n.read ? '' : ' · New')) + ' · They won\'t see who answers to whom: your answer goes to the thread.</div>';
+        '<div class="snip">“' + esc(n.text) + '”</div><div class="small muted">' + esc(fmtAgo(n.at)) + (n.answered ? ' · Answered' : (n.read ? '' : ' · New')) + '</div>';
       if (n.answered) return '<div class="note-item">' + body + '</div>';
       return '<div class="note-item' + (n.read ? '' : ' unread') + '">' + body +
         '<label for="ans-' + esc(n.id) + '" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Your answer</label>' +
@@ -1138,31 +1206,117 @@ function hbars(rows, label, value) {
 function tableOf(rows, h1, h2) {
   return '<table class="tbl"><thead><tr><th scope="col">' + h1 + '</th><th scope="col">' + h2 + '</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table>';
 }
+
+// Sankey: columns of nodes (kind 'ok' keeps going, 'drop' is where people or gifts stop), links between them.
+function sankey(cols, links, label) {
+  var W = 360, H = 190, nw = 10, padY = 8, plotW = 240, gap = 8;
+  var nodes = {}, colTot = [];
+  cols.forEach(function (col, ci) {
+    var vis = col.filter(function (n) { return n.n > 0; });
+    colTot[ci] = vis.reduce(function (a, n) { return a + n.n; }, 0) + Math.max(0, vis.length - 1) * 0;
+    vis.forEach(function (n) { nodes[n.id] = { id: n.id, label: n.label, n: n.n, k: n.k, col: ci, so: 0, to: 0 }; });
+  });
+  var maxTot = Math.max(1, Math.max.apply(null, colTot));
+  var maxCount = Math.max.apply(null, cols.map(function (c) { return c.filter(function (n) { return n.n > 0; }).length; }));
+  var sc = (H - padY * 2 - (maxCount - 1) * gap) / maxTot;
+  cols.forEach(function (col, ci) {
+    var y = padY;
+    col.forEach(function (n0) { var n = nodes[n0.id]; if (!n) return; n.x = ci * (plotW - nw) / Math.max(1, cols.length - 1); n.y = y; n.h = Math.max(3, n.n * sc); y += n.h + gap; });
+  });
+  var rib = links.filter(function (l) { return l.n > 0 && nodes[l.s] && nodes[l.t]; }).map(function (l) {
+    var s0 = nodes[l.s], t0 = nodes[l.t], h = Math.max(1, l.n * sc);
+    var x0 = s0.x + nw, x1 = t0.x, y0 = s0.y + s0.so, y1 = t0.y + t0.to, xm = (x0 + x1) / 2;
+    s0.so += h; t0.to += h;
+    return '<path class="sk-r ' + t0.k + '" d="M' + x0 + ',' + y0.toFixed(1) + 'C' + xm + ',' + y0.toFixed(1) + ' ' + xm + ',' + y1.toFixed(1) + ' ' + x1 + ',' + y1.toFixed(1) + 'L' + x1 + ',' + (y1 + h).toFixed(1) + 'C' + xm + ',' + (y1 + h).toFixed(1) + ' ' + xm + ',' + (y0 + h).toFixed(1) + ' ' + x0 + ',' + (y0 + h).toFixed(1) + 'Z"/>';
+  }).join('');
+  var nd = Object.keys(nodes).map(function (id) {
+    var n = nodes[id];
+    return '<rect class="sk-n ' + n.k + '" x="' + n.x + '" y="' + n.y.toFixed(1) + '" width="' + nw + '" height="' + n.h.toFixed(1) + '" rx="2"/>' +
+      '<text class="sk-t" x="' + (n.x + nw + 4) + '" y="' + (n.y + (n.h < 26 ? n.h / 2 + 4 : 11)).toFixed(1) + '">' + esc(n.label) + (n.h < 26 ? ' ' + n.n : '') + '</text>' + (n.h < 26 ? '' : '<text class="sk-t" style="font-weight:700" x="' + (n.x + nw + 4) + '" y="' + (n.y + 24).toFixed(1) + '">' + n.n + '</text>');
+  }).join('');
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '">' + rib + nd + '</svg>';
+}
+function peopleFlow(stages) {
+  var A = 0, P = 0, L = 0, C = 0;
+  stages.forEach(function (r) { A += r.n; if (r.pin) { P += r.n; if (r.items) { L += r.n; if (r.claims) C += r.n; } } });
+  return {
+    a: A, p: P, l: L, c: C,
+    svg: sankey([
+      [{ id: 'a', label: 'Everyone', n: A, k: 'ok' }],
+      [{ id: 'nopin', label: 'No PIN', n: A - P, k: 'drop' }, { id: 'pin', label: 'Signed in', n: P, k: 'ok' }],
+      [{ id: 'nolist', label: 'No list', n: P - L, k: 'drop' }, { id: 'list', label: 'Listed', n: L, k: 'ok' }],
+      [{ id: 'noclaim', label: 'No claim', n: L - C, k: 'drop' }, { id: 'claim', label: 'Claimed', n: C, k: 'ok' }]
+    ], [{ s: 'a', t: 'nopin', n: A - P }, { s: 'a', t: 'pin', n: P }, { s: 'pin', t: 'nolist', n: P - L }, { s: 'pin', t: 'list', n: L }, { s: 'list', t: 'noclaim', n: L - C }, { s: 'list', t: 'claim', n: C }],
+    'Where people drop off: everyone, signed in, listed gifts, claimed a gift'),
+    rows: [['Everyone', A], ['Signed in', P], ['Listed gifts', L], ['Claimed a gift', C]]
+  };
+}
+function giftFlow(pl) {
+  var L = pl.listed || 0, U = pl.unclaimed || 0, Cl = L - U;
+  return {
+    svg: sankey([
+      [{ id: 'l', label: 'Listed', n: L, k: 'ok' }],
+      [{ id: 'u', label: 'Open', n: U, k: 'drop' }, { id: 'c', label: 'Claimed', n: Cl, k: 'ok' }],
+      [{ id: 'pl', label: 'To buy', n: pl.planned || 0, k: 'drop' }, { id: 'bo', label: 'Bought', n: pl.bought || 0, k: 'ok' }, { id: 're', label: 'Received', n: pl.received || 0, k: 'ok' }, { id: 'wr', label: 'Wrapped', n: pl.wrapped || 0, k: 'ok' }]
+    ], [{ s: 'l', t: 'u', n: U }, { s: 'l', t: 'c', n: Cl }, { s: 'c', t: 'pl', n: pl.planned || 0 }, { s: 'c', t: 'bo', n: pl.bought || 0 }, { s: 'c', t: 're', n: pl.received || 0 }, { s: 'c', t: 'wr', n: pl.wrapped || 0 }],
+    'Gift progress: listed, claimed or not, then to buy, bought, received, wrapped'),
+    rows: [['Listed', L], ['Unclaimed', U], ['Claimed, to buy', pl.planned || 0], ['Bought', pl.bought || 0], ['Received', pl.received || 0], ['Wrapped', pl.wrapped || 0]]
+  };
+}
+function nudgeCard(title, names, tip, btn, good) {
+  return '<div class="nudge' + (good ? ' good' : '') + '"><b>' + title + '</b>' +
+    (names && names.length ? '<div class="names">' + names.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</div>' : '') +
+    '<div class="small muted">' + tip + '</div>' + (btn ? '<button type="button" class="btn" style="align-self:flex-start" data-a="admin">' + btn + '</button>' : '') + '</div>';
+}
+function insightNudges(d) {
+  var use = ui.usage || [], now = Date.now(), out = [];
+  function nm(f) { return use.filter(f).map(function (u) { return u.name; }); }
+  var noPin = nm(function (u) { return !u.has_pin; });
+  var stuck = nm(function (u) { return u.has_pin && (((u.locked_until && new Date(u.locked_until).getTime() > now)) || (u.wrong_pins || 0) >= 3); });
+  var empty = nm(function (u) { return u.has_pin && !(u.items > 0); });
+  var quiet = nm(function (u) { return u.has_pin && u.last_seen && now - new Date(u.last_seen).getTime() > 7 * 864e5; });
+  var unclaimed = nm(function (u) { return u.items > 0 && u.unclaimed >= u.items; });
+  if (noPin.length) out.push(nudgeCard(plural(noPin.length, 'person has', 'people have') + ' never signed in', noPin, 'Send them the invite again. The link fills in the group code for them.', 'Open Admin'));
+  if (stuck.length) out.push(nudgeCard(plural(stuck.length, 'person is', 'people are') + ' having trouble with their PIN', stuck, 'Reset their PIN, or unlock them.', 'Open Admin'));
+  if (empty.length) out.push(nudgeCard(plural(empty.length, 'person has', 'people have') + ' not listed any gifts', empty, 'Ask them to add three or four ideas so others have something to claim.'));
+  if (unclaimed.length) out.push(nudgeCard('Nothing is claimed yet on ' + plural(unclaimed.length, 'list', 'lists'), unclaimed, 'Ask the family to claim a gift or two from these lists.'));
+  if (quiet.length) out.push(nudgeCard(plural(quiet.length, 'person has', 'people have') + ' been away for a week or more', quiet, 'A short reminder with the countdown usually brings people back.'));
+  var pl = d.pipeline || {}, fr = d.friction || {};
+  var days = Math.max(0, Math.ceil((new Date(xmasYear(), 11, 25) - new Date()) / 864e5));
+  if ((pl.planned || 0) > 0 && days <= 30) out.push(nudgeCard(plural(pl.planned, 'gift is', 'gifts are') + ' claimed but not bought', null, plural(days, 'day', 'days') + ' until Christmas. Time for a shopping reminder.'));
+  if ((pl.unclaimed || 0) > 0) out.push(nudgeCard(plural(pl.unclaimed, 'gift', 'gifts') + ' on lists with no claim', null, 'Someone may end up with nothing from their list.'));
+  if ((fr.wrong_codes || 0) > 0) out.push(nudgeCard(plural(fr.wrong_codes, 'wrong group code', 'wrong group codes') + ' in 30 days', null, 'Send the invite link, not the code. It fills the code in.'));
+  if (!out.length) out.push(nudgeCard('Nothing needs a nudge right now', null, 'Everyone is signed in, has a list and is moving along.', null, true));
+  return out.join('');
+}
 function viewInsights() {
   var d = ui.insights;
   if (!state.superAdmin || !d) { ui.view = 'lists'; return viewLists(); }
   var t = d.totals || {}, tb = ui.insTable;
-  var kp = [['People', t.people], ['Picked a PIN', t.with_pin], ['Groups', t.groups], ['Gifts listed', t.items], ['Claims', t.claims], ['Comments', t.comments], ['Asks (tags)', t.tags], ['Reactions', t.reactions]].map(function (k) {
+  var kp = [['People', t.people], ['Signed in', t.with_pin], ['Gifts listed', t.items], ['Claims', t.claims]].map(function (k) {
     return '<div class="stat"><b>' + (k[1] == null ? 0 : k[1]) + '</b><span>' + k[0] + '</span></div>';
   }).join('');
-  var daily = d.daily || [], hours = d.hours || [], actions = d.actions || [], devices = d.devices || [], funnel = d.funnel || [], groups = d.groups || [];
+  var daily = d.daily || [], hours = d.hours || [], actions = d.actions || [], devices = d.devices || [], groups = d.groups || [];
+  var pf = peopleFlow(d.stages || []), gf = giftFlow(d.pipeline || {});
   var dailyBody = tb ? tableOf(daily.map(function (r) { return [shortDate(r.d), r.n]; }), 'Day', 'People') : lineChart(daily);
   var hourBody = tb ? tableOf(hours.map(function (r) { return [hourLabel(r.h), r.n]; }), 'Hour (Eastern)', 'Visits') : hourChart(hours);
   var actBody = tb ? tableOf(actions.map(function (r) { return [ACTION_NAMES[r.type] || r.type, r.n]; }), 'Action', 'Times') : hbars(actions, function (r) { return ACTION_NAMES[r.type] || r.type; }, function (r) { return r.n; });
-  var funBody = tb ? tableOf(funnel.map(function (r) { return [r.step, r.n]; }), 'Step', 'People') : hbars(funnel, function (r) { return r.step; }, function (r) { return r.n; });
   var devBody = tb ? tableOf(devices.map(function (r) { return [r.device, r.n]; }), 'Device', 'People') : hbars(devices, function (r) { return r.device; }, function (r) { return r.n; });
   var grpBody = tb ? tableOf(groups.map(function (r) { return [r.name, r.members]; }), 'Group', 'Members') : hbars(groups, function (r) { return r.name; }, function (r) { return r.members; });
+  var fr = d.friction || {};
   return '<main class="content narrow">' + subbar('tab', 'lists', 'Back', 'Insights') +
     '<div style="display:flex;justify-content:flex-end"><button type="button" class="btn" data-a="insTable" aria-pressed="' + tb + '">' + (tb ? 'Show charts' : 'Show as tables') + '</button></div>' + errBanner() +
-    '<div class="small muted">Counts only. No names, no comment text, no item names. Days and hours are Eastern time.</div>' +
     '<div class="kpis">' + kp + '</div>' +
-    '<section class="fig"><h2>People opening the app each day</h2><div class="small muted">Last 30 days. Each person counts once per day.</div>' + dailyBody + '</section>' +
-    '<section class="fig"><h2>How far people get</h2><div class="small muted">Everyone who has an account, and how many reached each step.</div>' + funBody + '</section>' +
+    '<section class="fig"><h2>Do next</h2>' + insightNudges(d) + '</section>' +
+    '<section class="fig"><h2>Where people drop off</h2><div class="small muted">Red is where people stop.</div>' + (tb ? tableOf(pf.rows, 'Step', 'People') : pf.svg) + '</section>' +
+    '<section class="fig"><h2>Gift progress</h2><div class="small muted">Red needs action: unclaimed, or claimed and not bought.</div>' + (tb ? tableOf(gf.rows, 'Stage', 'Gifts') : gf.svg) + '</section>' +
+    '<section class="fig"><h2>People opening the app</h2><div class="small muted">Last 30 days. Each person counts once per day.</div>' + dailyBody + '</section>' +
+    '<section class="fig"><h2>Sign-in trouble</h2><div class="small muted">Last 30 days.</div>' + (tb ? tableOf([['Wrong PINs', fr.wrong_pins || 0], ['Lockouts', fr.lockouts || 0], ['Wrong group codes', fr.wrong_codes || 0]], 'Problem', 'Times') : hbars([['Wrong PINs', fr.wrong_pins || 0], ['Lockouts', fr.lockouts || 0], ['Wrong group codes', fr.wrong_codes || 0]], function (r) { return r[0]; }, function (r) { return r[1]; })) + '</section>' +
     '<section class="fig"><h2>What people do</h2><div class="small muted">Last 30 days.</div>' + actBody + '</section>' +
-    '<section class="fig"><h2>When people visit</h2><div class="small muted">Last 30 days, by hour.</div>' + hourBody + '</section>' +
-    '<section class="fig"><h2>How people open it</h2><div class="small muted">Last 30 days. People who used more than one way count in the first that applies.</div>' + devBody + '</section>' +
+    '<section class="fig"><h2>When people visit</h2><div class="small muted">Last 30 days. Eastern time.</div>' + hourBody + '</section>' +
+    '<section class="fig"><h2>How people open it</h2>' + devBody + '</section>' +
     '<section class="fig"><h2>Group sizes</h2>' + grpBody + '</section>' +
-    '<div class="small muted">Page views and visitors by country are in the Vercel dashboard, under Analytics.</div></main>';
+    '<div class="small muted">Visitors by country are in the Vercel dashboard under Analytics.</div></main>';
 }
 
 var GRIP = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><circle cx="6.5" cy="4" r="1.5"/><circle cx="11.5" cy="4" r="1.5"/><circle cx="6.5" cy="9" r="1.5"/><circle cx="11.5" cy="9" r="1.5"/><circle cx="6.5" cy="14" r="1.5"/><circle cx="11.5" cy="14" r="1.5"/></svg>';
@@ -1198,10 +1352,11 @@ function viewPublic() {
 function viewMyList() {
   var me = state.me;
   var mine = state.items.filter(function (i) { return i.owner === me && !i.removed; });
-  var rows = mine.map(function (it, idx) {
+  var manual = sortKey() === 'pref';
+  var rows = sortItems(mine).map(function (it, idx) {
     var tag = it.mode === 'several' ? ' · several people can get this' : it.mode === 'group' ? ' · group gift OK' : '';
-    return '<div class="mrow" data-row="' + it.id + '"><button type="button" class="grip" data-grip="' + it.id + '" aria-label="Reorder ' + esc(it.name) + '. Drag, or press the up and down arrow keys." title="Drag to reorder">' + GRIP + '</button>' +
-      '<span class="rank" aria-hidden="true">' + (idx + 1) + '</span>' +
+    return '<div class="mrow" data-row="' + it.id + '">' + (manual ? '<button type="button" class="grip" data-grip="' + it.id + '" aria-label="Reorder ' + esc(it.name) + '. Drag, or press the up and down arrow keys." title="Drag to reorder">' + GRIP + '</button>' +
+      '<span class="rank" aria-hidden="true">' + (idx + 1) + '</span>' : '') +
       '<button type="button" class="card" data-a="edit" data-v="' + it.id + '">' +
       '<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span style="font-size:16px;font-weight:600">' + esc(it.name) + '</span>' +
       '<span class="small muted" style="flex:0 0 auto">' + esc(it.price) + '</span></div>' +
@@ -1212,7 +1367,7 @@ function viewMyList() {
   var me0 = state.me;
   var groups = (state.families || []).map(function (f) {
     var ppl = f.members.filter(function (n) { return n !== me0; });
-    return '<div class="grp"><b>' + esc(f.name) + '</b><div class="small muted">' + (ppl.length ? ppl.map(esc).join(', ') : 'Just you so far') + '</div><button type="button" class="btn" style="align-self:flex-start;margin-top:6px" data-a="shareInvite" data-v="' + esc(f.id) + '">' + (ui.copied === 'inv' + f.id ? 'Invite copied' : 'Invite someone') + '</button></div>';
+    return '<div class="grp"><b>' + esc(f.name) + '</b><div class="small muted">' + (ppl.length ? ppl.map(esc).join(', ') : 'Just you so far') + '</div><button type="button" class="btn" style="align-self:flex-start;margin-top:6px" data-a="invite" data-v="' + esc(f.id) + '">Invite</button></div>';
   }).join('');
   var side = '<div class="banner">' + ICON.eyeoff + '<div>Surprise protected. You never see claims or comments on your items.</div></div>' +
     '<button type="button" class="btn primary block" data-a="new">' + ICON.plus + 'Add item</button>' +
@@ -1221,10 +1376,10 @@ function viewMyList() {
       '<button type="button" class="btn block" data-a="shareList">' + (ui.copied === 'list' ? 'Link copied' : state.publicOn ? 'Share link' : 'Create public link') + '</button>' +
       (state.publicOn ? '<button type="button" class="btn quiet block" style="color:var(--accent-text)" data-a="publicToggle">Turn off public link</button>'
         : '<div class="small muted">A link for people outside your groups. No sign-in needed.</div>') +
-      (mine.length ? '<button type="button" class="btn quiet block" style="color:var(--accent-text)" data-a="print">Print or save as PDF</button>' : '') + '</div>';
+      (mine.length && !devInfo().standalone ? '<button type="button" class="btn quiet block" style="color:var(--accent-text)" data-a="print">Print or save as PDF</button>' : '') + '</div>';
   return '<main class="content">' + topbar('My list') + errBanner() +
     '<div class="split-body"><div class="side" style="display:flex;flex-direction:column;gap:12px">' + side + '</div>' +
-    '<section style="display:flex;flex-direction:column;gap:12px;min-width:0"><div class="small muted">' + mine.length + ' items · tap to edit' + (mine.length > 1 ? ' · drag ⠿ to reorder. Top is what you want most.' : '') + '</div>' +
+    '<section style="display:flex;flex-direction:column;gap:12px;min-width:0">' + (mine.length > 1 ? sortCtl() : '') +
     '<div class="cards" id="mine">' + rows + '</div></section></div>' + printSheet(mine) + '</main>' + nav('mylist');
 }
 
@@ -1250,7 +1405,7 @@ function viewEdit() {
     '<div class="field"><div class="lbl">Links</div>' + links + '<button type="button" class="btn quiet" style="align-self:flex-start;color:var(--accent-text)" data-a="addLink">+ Add a link</button></div>' +
     '<div class="field"><label for="f-notes">Notes <span class="muted" style="font-weight:400">(optional)</span></label><textarea id="f-notes" class="input" rows="3" maxlength="800" placeholder="Sale timing, backups, anything useful">' + esc(f.notes) + '</textarea></div>' +
     '<div class="field"><label for="f-mode">Who can get this?</label><select id="f-mode" class="input">' + modeOpts + '</select>' +
-    '<div class="small muted">Pick "several" for things like CDs or Lego, where more than one person can each get you one.</div></div>' +
+    '<div class="small muted">Pick "several" if more than one person can each get you one.</div></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
     '<button type="button" class="btn primary block" data-a="saveItem">Save</button>' + removeBtn + '</main>';
 }
@@ -1345,7 +1500,7 @@ function render() {
   // Never rebuild the page under a finger that is mid-drag; do it as soon as the drag ends.
   if (dragging) { pendingRender = true; return; }
   var app = document.getElementById('app');
-  app.innerHTML = html();
+  app.innerHTML = html() + sheetHTML();
   syncUrl();
 }
 function go(view) { ui.view = view; ui.err = ''; ui.menu = false; ui.confirmRemove = false; ui.confirmKey = null; ui.note = ''; render(); try { window.scrollTo(0, 0); } catch (e) {} }
@@ -1386,6 +1541,7 @@ function applyData(d) {
   if (d.insights) ui.insights = d.insights;
   if (d.code) { ui.code = d.code; storeCode(d.code); rememberGroup(d.code, ui.familyName); }
   if (d.adminFamilies) ui.adminData = d.adminFamilies;
+  if (d.rollover) ui.rollover = d.rollover;
   if (d.admin !== undefined) state.admin = !!d.admin;
   if (d.superAdmin !== undefined) state.superAdmin = !!d.superAdmin;
   if (d.usage) ui.usage = d.usage;
@@ -1507,18 +1663,16 @@ async function act(a, v) {
     case 'status': {
       var sp = String(v).split('|');
       var was = stOf(state.shop.claims[sp[0]]);
-      if (await mut('setStatus', { itemId: sp[0], status: sp[1] }) && sp[1] === 'wrapped' && was !== 'wrapped') { ui.pop = sp[0]; later(function () { ui.pop = null; }, 1500); }
+      if (await mut('setStatus', { itemId: sp[0], status: sp[1] }) && sp[1] === 'wrapped' && was !== 'wrapped') { ui.pop = sp[0]; later(function () { ui.pop = null; }, 1500); var itw = state.items.filter(function (q) { return q.id === sp[0]; })[0]; if (itw && allWrappedFor(itw.owner)) celebrate(itw.owner); }
       render(); break;
     }
     case 'xopen': ui.extra = { to: v || '' }; ui.err = ''; render(); { var xe = document.getElementById('x-name'); if (xe) try { xe.focus(); } catch (e) {} } break;
     case 'xcancel': ui.extra = null; render(); break;
     case 'xadd': if (await mut('addExtra', { forPerson: val('x-to'), name: val('x-name') })) ui.extra = null; render(); break;
-    case 'xstatus': { var xs = String(v).split('|'); var xb = (state.shop.extras || []).filter(function (q) { return q.id === xs[0]; })[0]; if (await mut('setExtra', { id: xs[0], status: xs[1] }) && xs[1] === 'wrapped' && xb && xb.status !== 'wrapped') { ui.pop = xs[0]; later(function () { ui.pop = null; }, 1500); } render(); break; }
+    case 'xstatus': { var xs = String(v).split('|'); var xb = (state.shop.extras || []).filter(function (q) { return q.id === xs[0]; })[0]; if (await mut('setExtra', { id: xs[0], status: xs[1] }) && xs[1] === 'wrapped' && xb && xb.status !== 'wrapped') { ui.pop = xs[0]; later(function () { ui.pop = null; }, 1500); if (xb && allWrappedFor(xb.forPerson)) celebrate(xb.forPerson); } render(); break; }
     case 'xspent': { var xv = String(v).split('|'); await mut('setExtra', { id: xv[0], spent: xv.slice(1).join('|') }); render(); break; }
     case 'xremove': await mut('removeExtra', { id: v }); render(); break;
     case 'covered': await mut('setCovered', { itemId: v, on: !(state.shop.claims[v] || {}).covered }); render(); break;
-    case 'doneOn': if (await mut('setDone', { forPerson: v, done: true })) { ui.celebrate = v; ui.openDone[v] = false; later(function () { ui.celebrate = null; }, 1800); } render(); break;
-    case 'doneOff': await mut('setDone', { forPerson: v, done: false }); render(); break;
     case 'showDone': ui.openDone[v] = !ui.openDone[v]; render(); break;
     case 'spent': { var sv = String(v).split('|'); await mut('setSpent', { itemId: sv[0], spent: sv.slice(1).join('|') }); render(); break; }
     case 'budgetEdit': ui.budgetEdit = v || ''; ui.err = ''; render(); break;
@@ -1541,6 +1695,9 @@ async function act(a, v) {
     case 'shopBySave': await mut('setShopBy', { familyId: v, date: val('shopby-' + v) }); render(); break;
     case 'shopByClear': await mut('setShopBy', { familyId: v, date: '' }); render(); break;
     case 'renameFamily': await mut('renameFamily', { familyId: v, name: val('rename-' + v) }); render(); break;
+    case 'rolloverYear':
+      if (ui.confirmKey !== 'rollover') { ui.confirmKey = 'rollover'; render(); break; }
+      ui.confirmKey = null; await mut('rolloverYear', {}); ui.note = 'New year started.'; render(); break;
     case 'newCode':
       if (ui.confirmKey !== 'code:' + v) { ui.confirmKey = 'code:' + v; render(); break; }
       ui.confirmKey = null; await mut('newCode', { familyId: v }); render(); break;
@@ -1552,6 +1709,16 @@ async function act(a, v) {
     case 'setRole': { var rr = String(v).split('|'); await mut('setRole', { familyId: rr[0], name: rr[1], role: rr[2] }); render(); break; }
     case 'families': ui.menu = false; ui.note = ''; go('families'); break;
     case 'fam': ui.family = v; try { localStorage.setItem('bdx_fam', v); } catch (e) {} ui.person = null; render(); break;
+    case 'invite': ui.sheet = { id: v, note: '' }; render(); break;
+    case 'sheetClose': ui.sheet = null; render(); break;
+    case 'sort': ui.sort = v; try { localStorage.setItem('bdx_sort', v); } catch (e) {} render(); break;
+    case 'copyCode': {
+      var cf = null; (state.families || []).forEach(function (f) { if (f.id === v) cf = f; });
+      if (!cf) break;
+      var ok1 = false; try { await navigator.clipboard.writeText(cf.code); ok1 = true; } catch (e) {}
+      if (ui.sheet) ui.sheet.note = ok1 ? 'Code copied' : 'Code: ' + cf.code;
+      render(); break;
+    }
     case 'copyInvite':
     case 'shareInvite': {
       var fm = null; (state.families || []).forEach(function (f) { if (f.id === v) fm = f; });
@@ -1560,8 +1727,8 @@ async function act(a, v) {
       var link = origin + '/?code=' + encodeURIComponent(fm.code);
       var msg = 'Join our Christmas gift lists! Open ' + link + ' or go to ' + origin + ' and enter group code ' + fm.code;
       try { if (a === 'shareInvite' && navigator.share) { await navigator.share({ title: 'Christmas Gift Lists', text: msg }); break; } } catch (e) { if (e && e.name === 'AbortError') break; }
-      try { await navigator.clipboard.writeText(msg); ui.note = 'Invite copied. Paste it into a text.'; ui.copied = 'inv' + v; later(function () { ui.copied = null; if (ui.view === 'mylist') render(); }, 2500); }
-      catch (e) { ui.note = msg; }
+      try { await navigator.clipboard.writeText(msg); if (ui.sheet) ui.sheet.note = 'Invite copied. Paste it into a text.'; else ui.note = 'Invite copied. Paste it into a text.'; }
+      catch (e) { if (ui.sheet) ui.sheet.note = msg; else ui.note = msg; }
       render(); break;
     }
     case 'joinFamily': {
@@ -1792,6 +1959,7 @@ appEl.addEventListener('paste', function (e) {
 appEl.addEventListener('change', function (e) {
   var id = e.target && e.target.getAttribute && e.target.getAttribute('data-spent');
   if (id) act('spent', id + '|' + e.target.value).catch(console.error);
+  if (e.target && e.target.getAttribute && e.target.getAttribute('data-sort')) act('sort', e.target.value).catch(console.error);
   var xid = e.target && e.target.getAttribute && e.target.getAttribute('data-xspent');
   if (xid) act('xspent', xid + '|' + e.target.value).catch(console.error);
 });

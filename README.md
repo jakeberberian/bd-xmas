@@ -37,6 +37,7 @@ Do not paste these into chat, email or text. They go only into Vercel in step 4.
    | `SUPABASE_URL` | the Project URL from step 2 |
    | `SUPABASE_SECRET_KEY` | the secret key from step 2 |
    | `SESSION_SECRET` | any long random string, 40+ characters (mash the keyboard, or use a password generator) |
+   | `CRON_SECRET` | another long random string. Vercel sends it with the daily keep-alive call (`/api/keepalive`) so only Vercel can trigger it |
 
 4. Click **Deploy**. When it finishes you get an address like `bd-xmas.vercel.app`.
 
@@ -66,4 +67,12 @@ Do not paste these into chat, email or text. They go only into Vercel in step 4.
 - `lib/handler.js`: every rule (who can see, claim, comment, edit).
 - `lib/auth.js`: signed session cookies and PIN hashing.
 - `lib/db.js`: the Supabase queries.
-- `supabase/setup.sql`: tables, lock-down rules, and the imported lists.
+- `supabase/setup.sql`: the full current database, for a fresh install. Run it once.
+- `supabase/migrations/`: changes made after setup, one file per change, oldest first. For a new change, add a file here, run it in the SQL Editor, and add the same SQL to `setup.sql`.
+- `supabase/queries/`: read-only analytics queries to paste into the SQL Editor.
+- `supabase/archive/`: older upgrade scripts that are already applied. Kept for reference.
+
+## Keep-alive and yearly reset
+
+- `vercel.json` runs `/api/keepalive` once a day. It reads one row so the free Supabase project is never paused for inactivity. It needs `CRON_SECRET` set in Vercel.
+- After Christmas the site admin can use **Admin → New year**. It saves a copy of the year in the `year_archive` table, then clears lists, claims, comments and budgets. People and groups stay.
