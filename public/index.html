@@ -11,9 +11,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<script>
-  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-</script>
 <style>
 /* Layout idea: one phone-width column, stacked cards, sticky bottom tabs. Evergreen accent on a quiet neutral ground. */
 :root {
@@ -132,6 +129,28 @@ body.is-dragging { user-select: none; -webkit-user-select: none; }
 .cards { display: flex; flex-direction: column; gap: 14px; }
 .split-body { display: flex; flex-direction: column; gap: 14px; }
 .sort-note { font-size: 13px; color: var(--muted); margin-top: -6px; }
+/* shopping, countdown, admin */
+.countdown { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--tint); font-size: 14px; font-weight: 600; }
+.countdown .sub { font-weight: 400; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: var(--chip); min-width: 0; }
+.stat b { font-family: var(--display); font-size: 20px; line-height: 1.1; overflow-wrap: anywhere; }
+.stat span { font-size: 12px; color: var(--muted); }
+.stat.over b { color: var(--danger); }
+.bar { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent); border-radius: 4px; }
+.bar.over > div { background: var(--danger); }
+.seg4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.seg4 button { min-height: 44px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 13px; font-weight: 500; line-height: 1.15; }
+.seg4 button[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--tint); font-weight: 600; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.inline-form .input { flex: 1; min-width: 120px; }
+.amt-row { display: flex; align-items: center; gap: 8px; }
+.amt-row .input { width: 120px; min-height: 44px; padding: 8px 10px; font-size: 15px; }
+.person-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 12px; background: var(--chip); font-size: 12px; font-weight: 600; }
+.badge.warn { background: var(--danger-tint); color: var(--danger); }
 /* desktop / laptop layout */
 @media (min-width: 900px) {
   #app { max-width: 1080px; }
@@ -163,8 +182,10 @@ var MODES = [
   { id: 'group', short: 'Group gift', long: 'Group gift (going in together)' }
 ];
 
-var ui = { view: 'signin', selName: null, err: '', person: null, itemId: null, form: null, menu: false, adding: false, confirmRemove: false };
-var state = { me: null, people: [], items: [] };
+var ui = { view: 'signin', selName: null, err: '', person: null, itemId: null, form: null, menu: false, adding: false, confirmRemove: false, budgetEdit: null, confirmKey: null, usage: null, adminData: null, tipHidden: false, code: null, familyName: '', signinMode: '', family: null, note: '' };
+try { ui.code = localStorage.getItem('bdx_code') || null; ui.family = localStorage.getItem('bdx_fam') || null; } catch (e) {}
+function storeCode(c) { try { if (c) localStorage.setItem('bdx_code', c); else localStorage.removeItem('bdx_code'); } catch (e) {} }
+var state = { me: null, people: [], items: [], families: [], shop: { claims: {}, budgets: {} }, admin: false };
 var busy = false;
 var dragging = false;
 function devInfo() {
@@ -184,6 +205,7 @@ var ICON = {
   back: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5L5.5 9l5.5 5.5"/></svg>',
   gift: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="16" height="10" rx="1.5"/><path d="M2 6h18v3H2zM11 6v13M11 6c-1-3-5-3.5-5-1.5S9 6 11 6zm0 0c1-3 5-3.5 5-1.5S13 6 11 6z"/></svg>',
   list: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h12v14H5zM8 8.5h6M8 12h6M8 15.5h3"/></svg>',
+  cart: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h2.7l2 10h9.6l1.9-7.5H6"/><circle cx="8.5" cy="17.5" r="1.3"/><circle cx="16" cy="17.5" r="1.3"/></svg>',
   eyeoff: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z"/><circle cx="10" cy="10" r="2.5"/><path d="M3 17L17 3"/></svg>'
 };
 
@@ -210,6 +232,63 @@ function canClaim(it) {
   if (it.owner === me || it.removed || it.claims.indexOf(me) > -1) return false;
   return it.mode === 'one' ? it.claims.length === 0 : true;
 }
+var STATUS = [{ id: 'planned', label: 'To buy' }, { id: 'bought', label: 'Bought' }, { id: 'wrapped', label: 'Wrapped' }, { id: 'given', label: 'Given' }];
+// "$30-40" counts as 40, so totals lean safe.
+function estimate(it) {
+  var m = String(it.price || '').replace(/,/g, '').match(/\d+(?:\.\d+)?/g);
+  if (!m) return 0;
+  return Math.max.apply(null, m.map(Number));
+}
+function fmt$(n) { n = Math.round((n || 0) * 100) / 100; return '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+function daysUntil(iso) {
+  var p = String(iso).split('-'), t = new Date(+p[0], +p[1] - 1, +p[2]), n = new Date();
+  n = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  return Math.round((t - n) / 86400000);
+}
+function shortDate(iso) { var p = String(iso).split('-'); try { return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString([], { month: 'short', day: 'numeric' }); } catch (e) { return iso; } }
+function countdownHTML() {
+  var d = daysUntil('2026-12-25'), main = '', sub = '';
+  if (d > 1) main = d + ' days until Christmas';
+  else if (d === 1) main = '1 day until Christmas. Tomorrow!';
+  else if (d === 0) main = 'Merry Christmas! \uD83C\uDF84';
+  else return '';
+  var af0 = activeFam(), sb = af0 && af0.shopBy;
+  if (sb) {
+    var left = daysUntil(sb);
+    if (left > 0) sub = 'Shop by ' + shortDate(sb) + ' (' + left + (left === 1 ? ' day' : ' days') + ' left)';
+    else if (left === 0) sub = 'Shop-by day is today';
+  }
+  return '<div class="countdown"><span>' + main + '</span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</div>';
+}
+function fmtAgo(iso) {
+  if (!iso) return 'never';
+  var m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  if (m < 1440) return Math.round(m / 60) + ' h ago';
+  try { return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' }); } catch (e) { return ''; }
+}
+function tipVisible() {
+  if (ui.tipHidden) return false;
+  var d = devInfo();
+  if (!d.mobile || d.standalone) return false;
+  try { if (localStorage.getItem('bdx_tip')) return false; } catch (e) {}
+  return true;
+}
+function activeFam() {
+  var f = state.families || [];
+  for (var i = 0; i < f.length; i++) if (f[i].id === ui.family) return f[i];
+  return f[0] || null;
+}
+// Comments belong to one family. Show the active one when the owner is in it, else the first family you share.
+function commentFam(it) {
+  var af = activeFam(), f = state.families || [];
+  if (af && af.members.indexOf(it.owner) > -1) return af.id;
+  for (var i = 0; i < f.length; i++) if (f[i].members.indexOf(it.owner) > -1) return f[i].id;
+  return null;
+}
+function commentsFor(it) { var id = commentFam(it); return it.comments.filter(function (c) { return c.fam === id; }); }
+function famName(id) { var f = state.families || []; for (var i = 0; i < f.length; i++) if (f[i].id === id) return f[i].name; return ''; }
 function modeName(id) { for (var i = 0; i < MODES.length; i++) if (MODES[i].id === id) return MODES[i]; return MODES[0]; }
 
 /* ---------- views ---------- */
@@ -219,6 +298,8 @@ function topbar(title) {
   var menu = '';
   if (ui.menu) {
     menu = '<div class="menu" role="menu">' +
+      '<button type="button" role="menuitem" data-a="families">Families</button>' +
+      (state.admin ? '<button type="button" role="menuitem" data-a="admin">Admin</button>' : '') +
       '<button type="button" role="menuitem" data-a="switch">Switch person</button>' +
       '<div class="foot">Signed in as ' + esc(me) + '. Switch person signs you out on this device.</div></div>';
   }
@@ -229,6 +310,7 @@ function topbar(title) {
 function nav(active) {
   return '<nav class="nav" aria-label="Main">' +
     '<button type="button" data-a="tab" data-v="lists"' + (active === 'lists' ? ' aria-current="page"' : '') + '>' + ICON.gift + 'Gift lists</button>' +
+    '<button type="button" data-a="tab" data-v="shop"' + (active === 'shop' ? ' aria-current="page"' : '') + '>' + ICON.cart + 'My shopping</button>' +
     '<button type="button" data-a="tab" data-v="mylist"' + (active === 'mylist' ? ' aria-current="page"' : '') + '>' + ICON.list + 'My list</button></nav>';
 }
 function linksHTML(it) {
@@ -243,7 +325,30 @@ function detailsHTML(it) {
     (it.notes ? '<div class="notes">' + esc(it.notes) + '</div>' : '') + linksHTML(it);
 }
 
+function viewCode() {
+  return '<main class="content narrow" style="padding-top:48px">' +
+    '<div class="hero"><div class="eyebrow">Gift lists</div><h1 style="font-size:40px">Christmas<br>2026</h1>' +
+    '<p style="margin:4px 0 0;color:var(--muted)">Enter your family code to find your name. Don\'t have a code? Start a new family.</p></div>' +
+    '<div class="field"><label for="code">Family code</label>' +
+    '<input id="code" class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XMAS-ABC123" style="letter-spacing:.08em"></div>' +
+    (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
+    '<div class="spacer"></div><button type="button" class="btn primary block" data-a="codeGo">Continue</button>' +
+    '<button type="button" class="btn block" data-a="startMode">Start a new family</button></main>';
+}
+function viewStart() {
+  return '<main class="content narrow" style="padding-top:32px">' +
+    '<button type="button" class="back" data-a="startBack">' + ICON.back + 'Back</button>' +
+    '<div class="hero"><h1>Start a family</h1><p style="margin:4px 0 0;color:var(--muted)">You become its admin. You will get a code to send to the people you want to invite.</p></div>' +
+    '<div class="field"><label for="fam-name">Family name</label><input id="fam-name" class="input" type="text" maxlength="40" autocomplete="off" placeholder="e.g. The Smiths"></div>' +
+    '<div class="field"><label for="st-name">Your name</label><input id="st-name" class="input" type="text" maxlength="30" autocomplete="off" placeholder="Use a last initial if it is common"></div>' +
+    '<div class="field"><label for="st-pin">Pick a 4-digit PIN</label><input id="st-pin" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="letter-spacing:.4em;font-size:20px">' +
+    '<div class="small muted">It is just a spoiler guard, not a bank password.</div></div>' +
+    (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
+    '<div class="spacer"></div><button type="button" class="btn primary block" data-a="startFamily">Create family</button></main>';
+}
 function viewSignin() {
+  if (ui.signinMode === 'start') return viewStart();
+  if (!ui.code) return viewCode();
   var names = state.people.map(function (p) {
     var on = ui.selName === p.name;
     return '<button type="button" class="name-btn" data-a="pickName" data-v="' + esc(p.name) + '" aria-pressed="' + on + '">' +
@@ -258,8 +363,9 @@ function viewSignin() {
       '<button type="button" class="btn quiet" data-a="toggleAdd">Cancel</button></div></div>'
     : '<button type="button" class="btn quiet" style="align-self:flex-start;color:var(--accent-text)" data-a="toggleAdd">+ Someone missing? Add a person</button>';
   return '<main class="content narrow" style="padding-top:48px">' +
-    '<div class="hero"><div class="eyebrow">Berberian-Downs</div><h1 style="font-size:40px">Christmas<br>2026</h1>' +
-    '<p style="margin:4px 0 0;color:var(--muted)">Everyone\'s lists in one place. Claim a gift so nobody doubles up. The person it\'s for never sees the claim.</p></div>' +
+    '<div class="hero"><div class="eyebrow">' + esc(ui.familyName || 'Family') + '</div><h1 style="font-size:40px">Christmas<br>2026</h1>' +
+    '<p style="margin:4px 0 0;color:var(--muted)">Everyone\'s lists in one place. Claim a gift so nobody doubles up. The person it\'s for never sees the claim.</p>' +
+    '<button type="button" class="btn quiet" style="align-self:flex-start;padding:0" data-a="codeChange">Not your family? Use a different code</button></div>' +
     '<div class="field"><div class="lbl">Who\'s looking?</div><div class="names">' + names + '</div>' + addBox + '</div>' +
     '<div class="field"><label for="pin">Your PIN</label>' +
     '<input id="pin" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="letter-spacing:.4em;font-size:20px">' +
@@ -292,13 +398,14 @@ function statusHTML(it) {
   if (!others.length && !mine && it.mode !== 'one') {
     sub = '<div class="also">' + (it.mode === 'group' ? 'Group gift: more than one person can join.' : 'Several people can each get one.') + '</div>';
   }
-  var cc = it.comments.length;
+  var cc = commentsFor(it).length;
   return '<div class="row">' + main + '<button type="button" class="cbtn" data-a="open" data-v="' + it.id + '" aria-label="' + cc + ' comments. Open item">' + ICON.msg + (cc || '') + '</button></div>' + sub;
 }
 
 function viewLists() {
   var me = state.me;
-  var others = state.people.filter(function (p) { return p.name !== me; });
+  var af = activeFam();
+  var others = (af ? af.members.map(function (n) { return { name: n }; }) : state.people).filter(function (p) { return p.name !== me; });
   var sel = (ui.person && others.some(function (p) { return p.name === ui.person; })) ? ui.person : (others[0] ? others[0].name : null);
   var items = state.items.filter(function (i) { return i.owner === sel && (!i.removed || i.claims.indexOf(me) > -1); });
   var active = items.filter(function (i) { return !i.removed; });
@@ -311,13 +418,139 @@ function viewLists() {
       detailsHTML(it) + statusHTML(it) + '</article>';
   }).join('');
   if (!items.length) cards = '<div class="panel muted">' + esc(sel) + ' has not added anything yet.</div>';
-  return '<main class="content">' + topbar('Everyone\'s lists') + errBanner() +
+  var tip = tipVisible() ? '<div class="banner"><div>Tip: add this to your home screen so it opens like an app. On iPhone tap Share, then Add to Home Screen. On Android open the browser menu, then Add to Home screen.</div><button type="button" class="btn quiet" data-a="tipHide">Got it</button></div>' : '';
+  if (!others.length) {
+    return '<main class="content">' + topbar('Everyone\'s lists') + errBanner() + countdownHTML() + famChips() + tip +
+      '<div class="panel"><h2>Just you so far</h2><div class="muted">Nobody else is in ' + esc(af ? af.name : 'this family') + ' yet. Send them the family code' + (af ? ': <b style="letter-spacing:.06em;color:var(--ink)">' + esc(af.code) + '</b>' : '.') + '</div>' +
+      (ui.note ? '<div class="banner"><div>' + esc(ui.note) + '</div></div>' : '') +
+      (af ? '<button type="button" class="btn primary" style="align-self:flex-start" data-a="copyInvite" data-v="' + esc(af.id) + '">Copy invite</button>' : '') + '</div></main>' + nav('lists');
+  }
+  return '<main class="content">' + topbar('Everyone\'s lists') + errBanner() + countdownHTML() + famChips() + tip +
     '<div class="split-body"><div class="chips" role="group" aria-label="Whose list">' + chips + '</div>' +
     '<section style="display:flex;flex-direction:column;gap:14px;min-width:0">' +
     '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2>' + esc(sel) + '\'s list</h2>' +
     '<span class="small muted">' + active.length + ' items · ' + spoken + ' spoken for</span></div>' +
     (active.length > 1 ? '<div class="sort-note">Top of the list is what ' + esc(sel) + ' wants most, if they\'ve sorted it.</div>' : '') +
     '<div class="cards wide">' + cards + '</div></section></div></main>' + nav('lists');
+}
+
+function budgetForm(forName, current) {
+  return '<div class="inline-form"><label class="sr" for="budget-in" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Budget amount</label>' +
+    '<input id="budget-in" class="input" type="text" inputmode="decimal" placeholder="e.g. 300" value="' + (current ? esc(current) : '') + '">' +
+    '<button type="button" class="btn primary" data-a="budgetSave">Save</button>' +
+    (current ? '<button type="button" class="btn quiet" data-a="budgetClear">Remove</button>' : '') +
+    '<button type="button" class="btn quiet" data-a="budgetCancel">Cancel</button></div>';
+}
+function viewShop() {
+  var cl = state.shop.claims, bud = state.shop.budgets;
+  var mine = state.items.filter(function (i) { return cl[i.id]; });
+  function cost(it) { var c = cl[it.id]; return (c.spent !== null && c.spent !== undefined) ? c.spent : estimate(it); }
+  var paid = 0, planned = 0, toBuy = 0, byOwner = {};
+  mine.forEach(function (it) {
+    (byOwner[it.owner] = byOwner[it.owner] || []).push(it);
+    if (it.removed) return;
+    if (cl[it.id].status === 'planned') { planned += cost(it); toBuy++; } else paid += cost(it);
+  });
+  var total = paid + planned, overall = bud[''];
+  var left = overall !== undefined ? overall - total : null;
+  var summary = '<div class="panel"><h2>Your shopping</h2>' +
+    '<div class="small muted">' + (toBuy ? toBuy + (toBuy === 1 ? ' gift' : ' gifts') + ' still to buy' : (mine.length ? 'Everything is bought. Nice.' : 'Nothing claimed yet')) + '</div>' +
+    '<div class="stats"><div class="stat"><b>' + fmt$(paid) + '</b><span>Spent</span></div>' +
+    '<div class="stat"><b>' + fmt$(planned) + '</b><span>Still to spend</span></div>' +
+    (left !== null ? '<div class="stat' + (left < 0 ? ' over' : '') + '"><b>' + (left < 0 ? '-' + fmt$(-left) : fmt$(left)) + '</b><span>' + (left < 0 ? 'Over budget' : 'Budget left') + '</span></div>'
+      : '<div class="stat"><b>' + fmt$(total) + '</b><span>Total</span></div>') + '</div>' +
+    (overall ? '<div class="bar' + (total > overall ? ' over' : '') + '" role="img" aria-label="' + Math.round(total / overall * 100) + ' percent of budget"><div style="width:' + Math.min(100, total / overall * 100) + '%"></div></div>' : '') +
+    (ui.budgetEdit === '' ? budgetForm('', overall) :
+      '<button type="button" class="btn" style="align-self:flex-start" data-a="budgetEdit" data-v="">' + (overall !== undefined ? 'Budget ' + fmt$(overall) + ' · Edit' : 'Set a budget') + '</button>') +
+    '<div class="small muted">Only you see this page.</div></div>';
+  var sections = state.people.filter(function (p) { return byOwner[p.name]; }).map(function (p) {
+    var list = byOwner[p.name], sum = 0;
+    list.forEach(function (it) { if (!it.removed) sum += cost(it); });
+    var pb = bud[p.name];
+    var head = '<div class="sec-head"><h2>For ' + esc(p.name) + '</h2><span class="small muted">' + fmt$(sum) + (pb !== undefined ? ' of ' + fmt$(pb) : '') + '</span></div>' +
+      (ui.budgetEdit === p.name ? budgetForm(p.name, pb) :
+        '<button type="button" class="btn quiet" style="align-self:flex-start;color:var(--accent-text);min-height:32px" data-a="budgetEdit" data-v="' + esc(p.name) + '">' + (pb !== undefined ? 'Edit budget for ' + esc(p.name) : '+ Budget for ' + esc(p.name)) + '</button>');
+    var cards = list.map(function (it) {
+      var c = cl[it.id];
+      if (it.removed) {
+        return '<article class="card"><button type="button" class="title" data-a="open" data-v="' + it.id + '">' + esc(it.name) + '</button>' +
+          '<div class="row"><span class="pill">Removed by ' + esc(it.owner) + '</span><button type="button" class="btn" data-a="dismiss" data-v="' + it.id + '">Dismiss</button></div></article>';
+      }
+      var seg = STATUS.map(function (s) { return '<button type="button" data-a="status" data-v="' + it.id + '|' + s.id + '" aria-pressed="' + (c.status === s.id) + '">' + s.label + '</button>'; }).join('');
+      var est = estimate(it);
+      var lbl = it.mode === 'group' ? 'Your share' : 'You paid';
+      return '<article class="card"><button type="button" class="title" data-a="open" data-v="' + it.id + '">' + esc(it.name) + '</button>' +
+        (it.price ? '<div class="price">List price: ' + esc(it.price) + '</div>' : '') +
+        '<div class="seg4" role="group" aria-label="Status of ' + esc(it.name) + '">' + seg + '</div>' +
+        '<div class="amt-row"><label for="sp-' + it.id + '" class="small muted">' + lbl + '</label>' +
+        '<input id="sp-' + it.id + '" class="input" type="text" inputmode="decimal" data-spent="' + it.id + '" placeholder="' + (est ? 'about ' + est : 'amount') + '" value="' + ((c.spent !== null && c.spent !== undefined) ? esc(c.spent) : '') + '"></div></article>';
+    }).join('');
+    return head + '<div class="cards wide">' + cards + '</div>';
+  }).join('');
+  if (!mine.length) sections = '<div class="panel muted">Claim a gift on someone\'s list and it will show up here.</div>';
+  return '<main class="content">' + topbar('My shopping') + errBanner() + countdownHTML() + famChips() + summary + sections + '</main>' + nav('shop');
+}
+
+function famChips() {
+  var fs = state.families || [];
+  if (fs.length < 2) return '';
+  var af = activeFam();
+  return '<div class="chips" role="group" aria-label="Family">' + fs.map(function (f) {
+    return '<button type="button" class="chip" data-a="fam" data-v="' + esc(f.id) + '" aria-pressed="' + (!!af && af.id === f.id) + '">' + esc(f.name) + '</button>';
+  }).join('') + '</div>';
+}
+function confirmBtn(key, label, sure, act, v, extra) {
+  var on = ui.confirmKey === key;
+  return '<button type="button" class="btn' + (on ? ' primary' : '') + (extra || '') + '" data-a="' + act + '" data-v="' + esc(v) + '">' + (on ? sure : label) + '</button>';
+}
+function viewFamilies() {
+  var fs = state.families || [];
+  var cards = fs.map(function (f) {
+    var members = f.members.map(function (n) { return esc(n) + (n === state.me ? ' (you)' : ''); }).join(', ');
+    return '<div class="person-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:17px">' + esc(f.name) + '</b>' +
+      '<span class="badge">' + (f.role === 'admin' ? 'Admin' : 'Member') + '</span></div>' +
+      '<div class="small muted">' + members + '</div>' +
+      '<div class="small">Family code: <b style="letter-spacing:.06em">' + esc(f.code) + '</b></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="copyInvite" data-v="' + esc(f.id) + '">Copy invite</button>' +
+      (fs.length > 1 ? confirmBtn('leave:' + f.id, 'Leave family', 'Tap again to leave', 'leaveFamily', f.id) : '') + '</div></div>';
+  }).join('');
+  return '<main class="content narrow"><button type="button" class="back" data-a="tab" data-v="lists">' + ICON.back + 'Back</button>' +
+    '<h1>Families</h1>' + errBanner() + (ui.note ? '<div class="banner"><div>' + esc(ui.note) + '</div></div>' : '') +
+    '<div class="small muted">Your own list shows up in every family you belong to. Claims are shared between families so a gift is only bought once. Comments stay inside the family they were written in.</div>' + cards +
+    '<div class="panel"><h2>Join another family</h2><div class="inline-form"><label for="join-code" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Family code</label>' +
+    '<input id="join-code" class="input" type="text" autocomplete="off" autocapitalize="characters" placeholder="XMAS-ABC123"><button type="button" class="btn primary" data-a="joinFamily">Join</button></div></div>' +
+    '<div class="panel"><h2>Start a new family</h2><div class="inline-form"><label for="new-fam" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Family name</label>' +
+    '<input id="new-fam" class="input" type="text" maxlength="40" autocomplete="off" placeholder="Family name"><button type="button" class="btn primary" data-a="createFamily">Create</button></div></div></main>';
+}
+function viewAdmin() {
+  if (!state.admin) { ui.view = 'lists'; return viewLists(); }
+  var use = {};
+  (ui.usage || []).forEach(function (u) { use[u.name] = u; });
+  var cards = (ui.adminData || []).map(function (f) {
+    var members = f.members.map(function (m) {
+      var u = use[m.name] || {};
+      var locked = u.locked_until && new Date(u.locked_until).getTime() > Date.now();
+      return '<div class="person-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">' + esc(m.name) + '</b>' +
+        '<span>' + (m.role === 'admin' ? '<span class="badge">Admin</span> ' : '') + (u.has_pin ? '<span class="badge">Has a PIN</span>' : '<span class="badge warn">Never signed in</span>') + (locked ? ' <span class="badge warn">Locked</span>' : '') + '</span></div>' +
+        '<div class="small muted">' + (u.last_seen ? 'Last seen ' + esc(fmtAgo(u.last_seen)) : 'Has not opened it yet') + ' · ' + (u.active_days || 0) + ' active ' + ((u.active_days || 0) === 1 ? 'day' : 'days') + ' · ' + (u.logins || 0) + ' sign-ins</div>' +
+        '<div class="small muted">' + (u.wrong_pins || 0) + ' wrong PINs · ' + (u.lockouts || 0) + ' lockouts · list: ' + (u.items || 0) + ((u.items || 0) === 1 ? ' item, ' : ' items, ') + (u.unclaimed || 0) + ' unclaimed' + (m.families > 1 ? ' · in ' + m.families + ' families' : '') + '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' + confirmBtn('reset:' + m.name, 'Reset PIN', 'Tap again to reset', 'resetPin', m.name) +
+        (locked ? '<button type="button" class="btn" data-a="unlock" data-v="' + esc(m.name) + '">Unlock</button>' : '') +
+        '<button type="button" class="btn quiet" data-a="setRole" data-v="' + esc(f.id) + '|' + esc(m.name) + '|' + (m.role === 'admin' ? 'member' : 'admin') + '">' + (m.role === 'admin' ? 'Make member' : 'Make admin') + '</button>' +
+        (m.name !== state.me ? confirmBtn('rm:' + f.id + '|' + m.name, 'Remove', 'Tap again to remove', 'removeMember', f.id + '|' + m.name, ' danger') : '') + '</div></div>';
+    }).join('');
+    return '<div class="panel"><h2>' + esc(f.name) + '</h2>' +
+      '<div class="inline-form"><label class="sr" for="rename-' + esc(f.id) + '" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Family name</label><input id="rename-' + esc(f.id) + '" class="input" type="text" maxlength="40" value="' + esc(f.name) + '">' +
+      '<button type="button" class="btn" data-a="renameFamily" data-v="' + esc(f.id) + '">Rename</button></div>' +
+      '<div class="small">Family code: <b style="letter-spacing:.06em">' + esc(f.code) + '</b></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' + confirmBtn('code:' + f.id, 'Make a new code', 'Tap again. The old code stops working', 'newCode', f.id) + '</div>' +
+      '<div class="lbl" style="margin-top:6px">Shop-by date</div><div class="small muted">Shows under the Christmas countdown for this family.</div>' +
+      '<div class="inline-form"><label for="shopby-' + esc(f.id) + '" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Shop-by date</label><input id="shopby-' + esc(f.id) + '" class="input" type="date" value="' + esc(f.shopBy) + '">' +
+      '<button type="button" class="btn primary" data-a="shopBySave" data-v="' + esc(f.id) + '">Save</button>' + (f.shopBy ? '<button type="button" class="btn quiet" data-a="shopByClear" data-v="' + esc(f.id) + '">Remove</button>' : '') + '</div>' +
+      '<div class="lbl" style="margin-top:6px">People</div><div class="small muted">Reset PIN: they pick a new one next time they sign in. A person in more than one family can only be reset by an admin of all their families.</div>' + members + '</div>';
+  }).join('');
+  return '<main class="content narrow"><button type="button" class="back" data-a="tab" data-v="lists">' + ICON.back + 'Back</button>' +
+    '<h1>Admin</h1>' + errBanner() + cards + '</main>';
 }
 
 function viewDetail() {
@@ -335,7 +568,7 @@ function viewDetail() {
   var seg = MODES.map(function (m) {
     return '<button type="button" data-a="mode" data-v="' + m.id + '" aria-pressed="' + (it.mode === m.id) + '">' + m.short + '</button>';
   }).join('');
-  var comments = it.comments.map(function (c) {
+  var comments = commentsFor(it).map(function (c) {
     var reacts = EMOJI.map(function (e) {
       var who2 = (c.reacts && c.reacts[e]) || [];
       var on = who2.indexOf(me) > -1;
@@ -350,7 +583,7 @@ function viewDetail() {
     '<div class="panel"><h2>Who\'s getting this</h2>' + who +
     '<div class="field"><div class="lbl small muted">How this item works</div><div class="seg" role="group" aria-label="How this item works">' + seg + '</div></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') + action + '</div>' +
-    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2>Comments</h2><span class="small muted" style="display:inline-flex;align-items:center;gap:4px">' + ICON.lock + esc(it.owner) + ' can\'t see these</span></div>' +
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2>Comments</h2><span class="small muted" style="display:inline-flex;align-items:center;gap:4px">' + ICON.lock + esc(it.owner) + ' can\'t see these' + ((state.families || []).length > 1 ? ' · only in ' + esc(famName(commentFam(it))) : '') + '</span></div>' +
     (comments || '<div class="muted small">No comments yet. Use this to say which one you picked.</div>') +
     '<div style="display:flex;gap:8px"><label for="cmt" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Add a comment</label>' +
     '<input id="cmt" class="input" type="text" placeholder="Add a comment…" autocomplete="off" style="flex:1;min-width:0">' +
@@ -373,7 +606,8 @@ function viewMyList() {
   }).join('');
   if (!mine.length) rows = '<div class="panel muted">Your list is empty. Add the first item.</div>';
   return '<main class="content narrow">' + topbar('My list') + errBanner() +
-    '<div class="banner">' + ICON.eyeoff + '<div>Surprise protected. Claims and comments on your items are hidden from you. Everyone else sees them.</div></div>' +
+    '<div class="banner">' + ICON.eyeoff + '<div>Surprise protected. Claims and comments on your items are hidden from you. Everyone else sees them.' +
+      ((state.families || []).length ? ' Your list is visible to everyone in ' + state.families.map(function (f) { return esc(f.name); }).join(' and ') + '.' : '') + '</div></div>' +
     '<div class="small muted">' + mine.length + ' items · tap one to edit' + (mine.length > 1 ? ' · drag ⠿ to put what you want most at the top. Everyone sees this order.' : '') + '</div>' +
     '<button type="button" class="btn primary block" data-a="new">' + ICON.plus + 'Add item</button><div class="cards" id="mine">' + rows + '</div></main>' + nav('mylist');
 }
@@ -412,6 +646,9 @@ function html() {
     case 'lists': return viewLists();
     case 'detail': return viewDetail();
     case 'mylist': return viewMyList();
+    case 'shop': return viewShop();
+    case 'admin': return viewAdmin();
+    case 'families': return viewFamilies();
     case 'edit': return viewEdit();
     default: return viewSignin();
   }
@@ -421,7 +658,7 @@ function render() {
   var app = document.getElementById('app');
   app.innerHTML = html();
 }
-function go(view) { ui.view = view; ui.err = ''; ui.menu = false; ui.confirmRemove = false; render(); try { window.scrollTo(0, 0); } catch (e) {} }
+function go(view) { ui.view = view; ui.err = ''; ui.menu = false; ui.confirmRemove = false; ui.confirmKey = null; ui.note = ''; render(); try { window.scrollTo(0, 0); } catch (e) {} }
 
 /* ---------- form helpers ---------- */
 function val(id) { var el = document.getElementById(id); return el ? el.value : ''; }
@@ -448,6 +685,13 @@ function applyData(d) {
   if (d.me !== undefined) state.me = d.me;
   if (d.people) state.people = d.people.map(function (p) { return typeof p === 'string' ? { name: p, hasPin: true } : p; });
   if (d.items) state.items = d.items;
+  if (d.shop) state.shop = d.shop;
+  if (d.families) state.families = d.families;
+  if (d.family && d.family.name) ui.familyName = d.family.name;
+  if (d.code) { ui.code = d.code; storeCode(d.code); }
+  if (d.adminFamilies) ui.adminData = d.adminFamilies;
+  if (d.admin !== undefined) state.admin = !!d.admin;
+  if (d.usage) ui.usage = d.usage;
 }
 function setBusy(on) {
   busy = on;
@@ -455,8 +699,8 @@ function setBusy(on) {
   if (a && a.style) { a.style.opacity = on ? '0.7' : ''; a.setAttribute('aria-busy', on ? 'true' : 'false'); }
 }
 async function toSignin(msg) {
-  state.me = null; state.items = []; ui.selName = null; ui.menu = false; ui.form = null;
-  try { applyData(await call('people')); } catch (e) { msg = msg || e.message; }
+  state.me = null; state.items = []; state.families = []; state.shop = { claims: {}, budgets: {} }; state.admin = false; ui.usage = null; ui.adminData = null; ui.selName = null; ui.menu = false; ui.form = null; ui.signinMode = ''; ui.note = '';
+  if (ui.code) { try { applyData(await call('people', { code: ui.code })); } catch (e) { ui.code = null; storeCode(null); msg = msg || e.message; } }
   ui.view = 'signin'; ui.err = msg || ''; render();
 }
 // Runs one server action and updates local data. Returns true on success.
@@ -482,14 +726,14 @@ async function act(a, v) {
     case 'addPerson': {
       var nm = val('newName').trim();
       if (!nm) { ui.err = 'Type a name first.'; render(); break; }
-      if (await mut('addPerson', { name: nm })) { ui.selName = nm; ui.adding = false; }
+      if (await mut('addPerson', { name: nm, code: ui.code })) { ui.selName = nm; ui.adding = false; }
       render(); break;
     }
     case 'signin': {
       var pin = val('pin').trim();
       if (!ui.selName) { ui.err = 'Pick your name first.'; render(); break; }
       if (!/^\d{4}$/.test(pin)) { ui.err = 'Enter exactly 4 digits.'; render(); break; }
-      if (await mut('login', { name: ui.selName, pin: pin, dev: devInfo() })) { ui.person = null; go('lists'); } else render();
+      if (await mut('login', { name: ui.selName, pin: pin, code: ui.code, dev: devInfo() })) { ui.person = null; go('lists'); } else render();
       break;
     }
     case 'menu': ui.menu = !ui.menu; render(); break;
@@ -509,7 +753,8 @@ async function act(a, v) {
     case 'mode': await mut('setMode', { itemId: ui.itemId, mode: v }); render(); break;
     case 'post': {
       var t = val('cmt').trim(); if (!t) break;
-      await mut('comment', { itemId: ui.itemId, text: t }); render(); break;
+      var cit = getItem(ui.itemId);
+      await mut('comment', { itemId: ui.itemId, text: t, familyId: cit ? commentFam(cit) : null }); render(); break;
     }
     case 'react': {
       var parts = String(v).split('|');
@@ -521,6 +766,80 @@ async function act(a, v) {
       if (at < 0 || to < 0 || to >= ids.length) break;
       ids.splice(to, 0, ids.splice(at, 1)[0]);
       await commitOrder(ids); render(); focusGrip(np[0]); break;
+    }
+    case 'status': { var sp = String(v).split('|'); await mut('setStatus', { itemId: sp[0], status: sp[1] }); render(); break; }
+    case 'spent': { var sv = String(v).split('|'); await mut('setSpent', { itemId: sv[0], spent: sv.slice(1).join('|') }); render(); break; }
+    case 'budgetEdit': ui.budgetEdit = v || ''; ui.err = ''; render(); break;
+    case 'budgetCancel': ui.budgetEdit = null; ui.err = ''; render(); break;
+    case 'budgetSave': case 'budgetClear': {
+      var amt = a === 'budgetClear' ? '' : val('budget-in');
+      if (a === 'budgetSave' && !String(amt).trim()) { ui.err = 'Type an amount first.'; render(); break; }
+      if (await mut('setBudget', { forPerson: ui.budgetEdit || '', amount: amt })) ui.budgetEdit = null;
+      render(); break;
+    }
+    case 'tipHide': ui.tipHidden = true; try { localStorage.setItem('bdx_tip', '1'); } catch (e) {} render(); break;
+    case 'admin': ui.menu = false; if (await mut('adminInfo')) go('admin'); else render(); break;
+    case 'resetPin':
+      if (ui.confirmKey !== 'reset:' + v) { ui.confirmKey = 'reset:' + v; render(); break; }
+      ui.confirmKey = null; await mut('resetPin', { name: v }); render(); break;
+    case 'unlock': await mut('unlock', { name: v }); render(); break;
+    case 'shopBySave': await mut('setShopBy', { familyId: v, date: val('shopby-' + v) }); render(); break;
+    case 'shopByClear': await mut('setShopBy', { familyId: v, date: '' }); render(); break;
+    case 'renameFamily': await mut('renameFamily', { familyId: v, name: val('rename-' + v) }); render(); break;
+    case 'newCode':
+      if (ui.confirmKey !== 'code:' + v) { ui.confirmKey = 'code:' + v; render(); break; }
+      ui.confirmKey = null; await mut('newCode', { familyId: v }); render(); break;
+    case 'removeMember': {
+      var rp = String(v).split('|');
+      if (ui.confirmKey !== 'rm:' + v) { ui.confirmKey = 'rm:' + v; render(); break; }
+      ui.confirmKey = null; await mut('removeMember', { familyId: rp[0], name: rp.slice(1).join('|') }); render(); break;
+    }
+    case 'setRole': { var rr = String(v).split('|'); await mut('setRole', { familyId: rr[0], name: rr[1], role: rr[2] }); render(); break; }
+    case 'families': ui.menu = false; ui.note = ''; go('families'); break;
+    case 'fam': ui.family = v; try { localStorage.setItem('bdx_fam', v); } catch (e) {} ui.person = null; render(); break;
+    case 'copyInvite': {
+      var fm = null; (state.families || []).forEach(function (f) { if (f.id === v) fm = f; });
+      if (!fm) break;
+      var msg = 'Join our Christmas gift lists: ' + (typeof location !== 'undefined' ? location.origin : '') + ' and use family code ' + fm.code;
+      try { await navigator.clipboard.writeText(msg); ui.note = 'Invite copied. Paste it into a text.'; } catch (e) { ui.note = msg; }
+      render(); break;
+    }
+    case 'joinFamily': {
+      var jc = val('join-code').trim();
+      if (!jc) { ui.err = 'Type a family code first.'; render(); break; }
+      ui.note = '';
+      if (await mut('joinFamily', { code: jc })) ui.note = 'You joined the family.';
+      render(); break;
+    }
+    case 'createFamily': {
+      var nf = val('new-fam').trim();
+      if (!nf) { ui.err = 'Give the family a name.'; render(); break; }
+      ui.note = '';
+      if (await mut('createFamily', { familyName: nf })) ui.note = 'Family created. Send its code to the people you want to invite.';
+      render(); break;
+    }
+    case 'leaveFamily':
+      if (ui.confirmKey !== 'leave:' + v) { ui.confirmKey = 'leave:' + v; render(); break; }
+      ui.confirmKey = null; ui.note = '';
+      if (await mut('leaveFamily', { familyId: v })) ui.family = null;
+      render(); break;
+    case 'codeGo': {
+      var cv = val('code').trim();
+      if (!cv) { ui.err = 'Type your family code first.'; render(); break; }
+      ui.err = '';
+      try { applyData(await call('people', { code: cv })); ui.selName = null; } catch (e) { ui.err = e.message; }
+      render(); break;
+    }
+    case 'codeChange': ui.code = null; storeCode(null); ui.selName = null; ui.err = ''; ui.adding = false; ui.familyName = ''; render(); break;
+    case 'startMode': ui.signinMode = 'start'; ui.err = ''; render(); break;
+    case 'startBack': ui.signinMode = ''; ui.err = ''; render(); break;
+    case 'startFamily': {
+      var fnm = val('fam-name').trim(), snm = val('st-name').trim(), spn = val('st-pin').trim();
+      if (!fnm) { ui.err = 'Give the family a name.'; render(); break; }
+      if (!snm) { ui.err = 'Type your name.'; render(); break; }
+      if (!/^\d{4}$/.test(spn)) { ui.err = 'Pick exactly 4 digits for your PIN.'; render(); break; }
+      if (await mut('startFamily', { familyName: fnm, name: snm, pin: spn, dev: devInfo() })) { ui.person = null; ui.signinMode = ''; ui.family = null; go('lists'); } else render();
+      break;
     }
     case 'new': ui.form = newForm(); go('edit'); break;
     case 'edit':
@@ -616,9 +935,9 @@ async function refresh() {
   var a = document.activeElement;
   if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
   try {
-    var before = JSON.stringify(state.items);
+    var before = JSON.stringify([state.items, state.shop, state.families]);
     applyData(await call('bootstrap'));
-    if (JSON.stringify(state.items) !== before) render();
+    if (JSON.stringify([state.items, state.shop, state.families]) !== before) render();
   } catch (e) {
     if (e.status === 401) await toSignin('Your session ended. Sign in again.');
   }
@@ -628,7 +947,7 @@ async function refresh() {
 async function boot() {
   try { applyData(await call('bootstrap', { open: true, dev: devInfo() })); ui.view = 'lists'; }
   catch (e) {
-    if (e.status === 401) { try { applyData(await call('people')); } catch (e2) { ui.err = e2.message; } }
+    if (e.status === 401) { if (ui.code) { try { applyData(await call('people', { code: ui.code })); } catch (e2) { ui.code = null; storeCode(null); ui.err = e2.message; } } }
     else ui.err = e.message;
     ui.view = 'signin';
   }
@@ -639,6 +958,10 @@ appEl.addEventListener('click', function (e) {
   var t = e.target.closest ? e.target.closest('[data-a]') : null;
   if (!t) { if (ui.menu) { ui.menu = false; render(); } return; }
   act(t.getAttribute('data-a'), t.getAttribute('data-v')).catch(function (err) { console.error(err); });
+});
+appEl.addEventListener('change', function (e) {
+  var id = e.target && e.target.getAttribute && e.target.getAttribute('data-spent');
+  if (id) act('spent', id + '|' + e.target.value).catch(console.error);
 });
 appEl.addEventListener('pointerdown', function (e) {
   if (e.button > 0) return;
@@ -653,6 +976,12 @@ appEl.addEventListener('keydown', function (e) {
   if (id === 'pin') act('signin').catch(console.error);
   else if (id === 'cmt') act('post').catch(console.error);
   else if (id === 'newName') act('addPerson').catch(console.error);
+  else if (id === 'budget-in') act('budgetSave').catch(console.error);
+  else if (id === 'code') act('codeGo').catch(console.error);
+  else if (id === 'st-pin') act('startFamily').catch(console.error);
+  else if (id === 'join-code') act('joinFamily').catch(console.error);
+  else if (id === 'new-fam') act('createFamily').catch(console.error);
+  else if (e.target && e.target.getAttribute && e.target.getAttribute('data-spent')) e.target.blur();
 });
 setInterval(refresh, 20000);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refresh(); });

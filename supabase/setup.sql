@@ -28,14 +28,34 @@ create table items (
 create table claims (
   item_id uuid not null references items(id) on delete cascade,
   person text not null references people(name) on update cascade on delete cascade,
+  status text not null default 'planned' check (status in ('planned','bought','wrapped','given')),
+  spent numeric(10,2),
   created_at timestamptz not null default now(),
   primary key (item_id, person)
 );
+
+create table families (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  code text not null unique,
+  shop_by text not null default '',
+  created_by text,
+  created_at timestamptz not null default now()
+);
+create table memberships (
+  family_id uuid not null references families(id) on delete cascade,
+  person text not null references people(name) on update cascade on delete cascade,
+  role text not null default 'member' check (role in ('admin', 'member')),
+  joined_at timestamptz not null default now(),
+  primary key (family_id, person)
+);
+create index memberships_person_idx on memberships(person);
 
 create table comments (
   id uuid primary key default gen_random_uuid(),
   item_id uuid not null references items(id) on delete cascade,
   author text not null references people(name) on update cascade on delete cascade,
+  family_id uuid references families(id) on delete cascade,
   body text not null,
   created_at timestamptz not null default now()
 );
@@ -58,6 +78,14 @@ create table events (
 create index events_type_at_idx on events(type, at desc);
 create index events_person_at_idx on events(person, at desc);
 
+create table budgets (
+  person text not null references people(name) on update cascade on delete cascade,
+  for_person text not null default '',
+  amount numeric(10,2) not null,
+  primary key (person, for_person)
+);
+create table settings (key text primary key, value text not null default '');
+
 create index items_owner_idx on items(owner);
 create index claims_item_idx on claims(item_id);
 create index comments_item_idx on comments(item_id);
@@ -70,6 +98,10 @@ alter table claims enable row level security;
 alter table comments enable row level security;
 alter table reactions enable row level security;
 alter table events enable row level security;
+alter table families enable row level security;
+alter table memberships enable row level security;
+alter table budgets enable row level security;
+alter table settings enable row level security;
 
 -- Let the server (secret key, role service_role) use the tables.
 grant usage on schema public to service_role;
@@ -126,3 +158,45 @@ If not on sale, then maybe not worth it?$q$, $q$[{"label":"Hammock Gear","url":"
   ($q$Elizabeth$q$, $q$Tomodachi Life: Living the Dream$q$, $q$$q$, $q$$30 (sale on this link)$q$, $q$$q$, $q$[{"label":"Link","url":"https://azdiscountusa.com/product/tomodachi-life-living-the-dream-nintendo-switch-nintendo-switch-oled-model-nintendo-switch-lite-nintendo-switch-2/?attribute_software-format=Physical&variation_id=49412"}]$q$::jsonb, $q$one$q$, 25),
   ($q$Elizabeth$q$, $q$CDs$q$, $q$Literally anything$q$, $q$$q$, $q$$q$, $q$[]$q$::jsonb, $q$several$q$, 26),
   ($q$Elizabeth$q$, $q$Any Lego set$q$, $q$$q$, $q$$q$, $q$$q$, $q$[]$q$::jsonb, $q$several$q$, 27);
+
+create or replace function admin_usage()
+returns table (
+  name text, has_pin boolean, last_seen timestamptz, locked_until timestamptz,
+  first_sign_in timestamptz, wrong_pins bigint, lockouts bigint, logins bigint,
+  active_days bigint, items bigint, unclaimed bigint
+)
+language sql stable as $$
+  select p.name,
+    p.pin_hash is not null,
+    p.last_seen,
+    p.locked_until,
+    (select min(e.at) from events e where e.person = p.name and e.type = 'login_ok'),
+    (select count(*) from events e where e.person = p.name and e.type = 'login_fail'),
+    (select count(*) from events e where e.person = p.name and e.type = 'lockout'),
+    (select count(*) from events e where e.person = p.name and e.type = 'login_ok'),
+    (select count(distinct (e.at at time zone 'America/New_York')::date) from events e where e.person = p.name and e.type in ('app_open', 'login_ok')),
+    (select count(*) from items i where i.owner = p.name and not i.removed),
+    (select count(*) from items i where i.owner = p.name and not i.removed and not exists (select 1 from claims c where c.item_id = i.id))
+  from people p order by p.name;
+$$;
+revoke all on function admin_usage() from public;
+grant execute on function admin_usage() to service_role;
+
+-- Put the seeded people into the first family.
+do $$
+declare fid uuid;
+begin
+  if not exists (select 1 from families) then
+    insert into families (name, code, shop_by, created_by)
+    values (
+      'Berberian-Downs',
+      'XMAS-' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 8)),
+      coalesce((select value from settings where key = 'shop_by'), ''),
+      'Jake'
+    ) returning id into fid;
+    insert into memberships (family_id, person, role)
+      select fid, name, case when name = 'Jake' then 'admin' else 'member' end from people;
+    update comments set family_id = fid where family_id is null;
+  end if;
+end $$;
+
