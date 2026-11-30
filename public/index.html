@@ -141,7 +141,14 @@ body.is-dragging { user-select: none; -webkit-user-select: none; }
 .split-body { display: flex; flex-direction: column; gap: 14px; }
 .sort-note { font-size: 13px; color: var(--muted); margin-top: -6px; }
 /* shopping, countdown, admin */
-.countdown { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 10px 14px; border-radius: 8px; background: var(--tint); font-size: 14px; font-weight: 600; }
+.countdown { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 10px; border-radius: 10px; background: var(--tint); border: 1px solid var(--line); text-align: center; }
+.countdown.done { font-size: 18px; font-weight: 700; padding: 16px; }
+.cd-row { display: flex; justify-content: center; align-items: stretch; }
+.cd-cell { flex: 1 1 0; max-width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-left: 1px solid var(--line); }
+.cd-cell:first-child { border-left: none; }
+.cd-n { font-family: var(--display); font-size: 32px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-text); }
+.cd-l { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: lowercase; color: var(--muted); }
+.cd-foot { font-size: 13px; font-weight: 600; }
 .countdown .sub { font-weight: 400; color: var(--muted); }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .stat { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 8px; background: var(--chip); min-width: 0; }
@@ -174,17 +181,20 @@ body.is-dragging { user-select: none; -webkit-user-select: none; }
 .hdr .me-btn, .hdr .bell { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.32); color: #fff; }
 .hdr .me-btn .avatar.on { background: #fff; color: var(--band); }
 .hdr .menu { color: var(--ink); }
-.hdr.big { padding: 44px 16px 52px; }
+.hdr { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; min-height: 150px; }
+.hdr > .topbar { width: 100%; }
+.hdr.big { padding: 56px 16px 52px; }
+@media (max-width: 420px) { .hdr .topbar h1 { font-size: 26px; white-space: nowrap; } }
 .brand-theme { position: absolute; top: 10px; right: 16px; z-index: 2; }
 .hdr .theme-btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.32); color: #fff; }
-.hdr.sub { padding: 8px 16px 50px; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 14px; }
+.hdr.sub { padding: 8px 16px 54px; align-items: flex-start; margin-bottom: 14px; }
 .hdr.sub .back { color: #fff; opacity: .92; min-height: 40px; position: relative; z-index: 1; }
 .hdr.sub h1 { margin-top: 2px; position: relative; z-index: 1; max-width: calc(100% - 130px); overflow-wrap: anywhere; }
 .hdr.sub .branch { bottom: 24px; }
 .hdr.sub .snow { top: 6px; }
-@media (min-width: 900px) { .hdr.sub { margin: -28px -36px 14px; padding: 10px 36px 52px; } }
+@media (min-width: 900px) { .hdr.sub { margin: -28px -36px 14px; padding: 10px 36px 56px; } }
 .hdr.big .branch { bottom: 34px; width: 150px; }
-@media (min-width: 900px) { .hdr { margin: -28px -36px 0; padding: 26px 36px 56px; } .hdr.big { margin: -28px -36px 0; } }
+@media (min-width: 900px) { .hdr { margin: -28px -36px 0; padding: 26px 36px 56px; } .hdr.big { margin: -28px -36px 0; padding: 56px 36px 52px; } .brand-theme { right: 36px; } }
 article.card { position: relative; }
 article.card::after { content: ""; position: absolute; top: -1px; right: 16px; width: 14px; height: 30px; background: var(--berry); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); }
 article.card.mine::after { background: var(--accent); }
@@ -228,15 +238,35 @@ article.card .title { padding-right: 34px; }
 .tbl th, .tbl td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); font-weight: 400; }
 .tbl td:last-child, .tbl th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 #tip { position: fixed; z-index: 20; pointer-events: none; padding: 6px 10px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1.3; max-width: 220px; display: none; }
+.print-sheet { display: none; }
+article.card.taken .title { opacity: .7; }
+@media print {
+  @page { margin: 18mm 16mm; }
+  html, body, #app { background: #fff !important; color: #000 !important; }
+  #app { max-width: none; border: none !important; min-height: 0; }
+  .hdr, .nav, #tip, .content > *:not(.print-sheet) { display: none !important; }
+  .content { padding: 0 !important; }
+  .print-sheet { display: block !important; font-family: var(--display), Georgia, serif; color: #000; }
+  .print-sheet h1 { font-size: 26pt; color: #000; margin: 0 0 4pt; }
+  .ps-meta { font-size: 10pt; color: #444; margin-bottom: 16pt; padding-bottom: 8pt; border-bottom: 1.5pt solid #1F4A38; }
+  .print-sheet ol { list-style: none; margin: 0; padding: 0; }
+  .print-sheet li { padding: 8pt 0; border-bottom: .5pt solid #bbb; break-inside: avoid; }
+  .ps-name { display: flex; justify-content: space-between; gap: 12pt; font-size: 13pt; font-weight: 700; }
+  .ps-line { font-size: 10.5pt; margin-top: 2pt; white-space: pre-line; }
+  .ps-dim { color: #555; }
+  .ps-link { font-size: 9pt; color: #1F4A38; word-break: break-all; margin-top: 2pt; }
+}
 /* desktop / laptop layout */
 @media (min-width: 900px) {
   #app { max-width: 1080px; }
   .content { padding: 28px 36px 40px; gap: 18px; }
-  .content.narrow { max-width: 680px; width: 100%; margin: 0 auto; }
+  /* Every page shares one column and one header band; only the form-like pages keep a readable line length. */
+  .content.narrow > :not(.hdr) { max-width: 680px; width: 100%; margin-left: auto; margin-right: auto; }
   .nav { order: -1; position: sticky; top: 0; z-index: 6; bottom: auto; justify-content: flex-start; gap: 6px; padding: 8px 32px; border-top: none; border-bottom: 1px solid var(--line); }
   .nav button { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 15px; }
   .nav button[aria-current="page"] { background: var(--tint); }
   .split-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .split-body .side { position: sticky; top: 76px; }
   .split-body .chips { flex-direction: column; overflow: visible; position: sticky; top: 76px; }
   .split-body .chip { width: 100%; text-align: left; border-radius: 8px; }
   .cards.wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
@@ -261,8 +291,19 @@ var MODES = [
 
 var ui = { view: 'signin', selName: null, err: '', person: null, itemId: null, form: null, menu: false, adding: false, confirmRemove: false, budgetEdit: null, confirmKey: null, usage: null, adminData: null, tipHidden: false, code: null, familyName: '', signinMode: '', family: null, note: '', welcome: '', scope: 'all', tags: [], tagOpen: false, askable: [], draft: '', insights: null, insTable: false };
 try { ui.code = localStorage.getItem('bdx_code') || null; ui.family = localStorage.getItem('bdx_fam') || null; } catch (e) {}
+// Groups this device has signed in to, so you never retype a code.
+function savedGroups() { try { var a = JSON.parse(localStorage.getItem('bdx_codes') || '[]'); return Array.isArray(a) ? a.filter(function (g) { return g && g.code; }) : []; } catch (e) { return []; } }
+function rememberGroup(code, name) {
+  try {
+    var a = savedGroups().filter(function (g) { return g.code !== code; });
+    var old = savedGroups().filter(function (g) { return g.code === code; })[0];
+    a.unshift({ code: code, name: name || (old && old.name) || '' });
+    localStorage.setItem('bdx_codes', JSON.stringify(a.slice(0, 8)));
+  } catch (e) {}
+}
+function forgetGroup(code) { try { localStorage.setItem('bdx_codes', JSON.stringify(savedGroups().filter(function (g) { return g.code !== code; }))); } catch (e) {} }
 function storeCode(c) { try { if (c) localStorage.setItem('bdx_code', c); else localStorage.removeItem('bdx_code'); } catch (e) {} }
-var state = { me: null, people: [], items: [], families: [], shop: { claims: {}, budgets: {} }, admin: false, superAdmin: false, inbox: [], unread: 0 };
+var state = { publicOn: false, shareIds: {}, me: null, people: [], items: [], families: [], shop: { claims: {}, budgets: {} }, admin: false, superAdmin: false, inbox: [], unread: 0 };
 var busy = false;
 var dragging = false;
 function devInfo() {
@@ -325,20 +366,39 @@ function daysUntil(iso) {
   return Math.round((t - n) / 86400000);
 }
 function shortDate(iso) { var p = String(iso).split('-'); try { return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString([], { month: 'short', day: 'numeric' }); } catch (e) { return iso; } }
+var XMAS = new Date(2026, 11, 25, 0, 0, 0);
+function cdParts() {
+  var ms = XMAS - new Date(); if (ms <= 0) return null;
+  var t = Math.floor(ms / 1000);
+  return { d: Math.floor(t / 86400), h: Math.floor(t % 86400 / 3600), m: Math.floor(t % 3600 / 60), s: t % 60 };
+}
 function countdownHTML() {
-  var d = daysUntil('2026-12-25'), main = '', sub = '';
-  if (d > 1) main = d + ' days until Christmas';
-  else if (d === 1) main = '1 day until Christmas. Tomorrow!';
-  else if (d === 0) main = 'Merry Christmas! \uD83C\uDF84';
-  else return '';
+  var p = cdParts(), sub = '';
   var af0 = activeFam(), sb = af0 && af0.shopBy;
   if (sb) {
     var left = daysUntil(sb);
     if (left > 0) sub = 'Shop by ' + shortDate(sb) + ' (' + left + (left === 1 ? ' day' : ' days') + ' left)';
     else if (left === 0) sub = 'Shop-by day is today';
   }
-  return '<div class="countdown"><span>' + main + '</span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</div>';
+  if (!p) {
+    if (daysUntil('2026-12-25') > 0 || daysUntil('2026-12-25') < -1) return '';
+    return '<div class="countdown done">Merry Christmas! 🎄</div>';
+  }
+  function cell(id, n, label) { return '<div class="cd-cell"><span class="cd-n" id="cd-' + id + '">' + (id === 'd' ? n : (n < 10 ? '0' + n : n)) + '</span><span class="cd-l">' + label + '</span></div>'; }
+  return '<div class="countdown" role="timer" aria-label="Time until Christmas"><div class="cd-row">' +
+    cell('d', p.d, p.d === 1 ? 'day' : 'days') + cell('h', p.h, 'hours') + cell('m', p.m, 'min') + cell('s', p.s, 'sec') +
+    '</div><div class="cd-foot">until Christmas' + (sub ? ' <span class="sub">· ' + esc(sub) + '</span>' : '') + '</div></div>';
 }
+// Ticks the numbers in place once a second, without redrawing the page.
+setInterval(function () {
+  var p = cdParts(), el;
+  if (!p || !document.getElementById('cd-d')) return;
+  [['d', p.d], ['h', p.h], ['m', p.m], ['s', p.s]].forEach(function (x) {
+    el = document.getElementById('cd-' + x[0]); if (!el) return;
+    var t = x[0] === 'd' ? String(x[1]) : (x[1] < 10 ? '0' + x[1] : String(x[1]));
+    if (el.textContent !== t) el.textContent = t;
+  });
+}, 1000);
 function fmtAgo(iso) {
   if (!iso) return 'never';
   var m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -428,10 +488,18 @@ var DECO = '<svg class="deco snow" viewBox="0 0 110 30" aria-hidden="true"><circ
   '<svg class="deco branch" viewBox="0 0 120 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 12h116M14 12l-5-8M14 12l-5 8M32 12l-5-9M32 12l-5 9M50 12l-5-9M50 12l-5 9M68 12l-5-9M68 12l-5 9M86 12l-5-9M86 12l-5 9M104 12l-4-7M104 12l-4 7"/></svg>' +
   '<svg class="wave" viewBox="0 0 390 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22V14c20-2 30 4 50 0s30-6 52-1 32 4 54-1 34-4 56 1 34 4 54-1 34-4 56 1 34 2 34 2H390V22z"/></svg>';
 function brandHTML() { return '<header class="hdr big"><div class="brand-theme">' + themeBtn() + '</div><h1 class="brand">Christmas Gift Lists<small>2026</small></h1>' + DECO + '</header>'; }
+function savedGroupsHTML() {
+  var g = savedGroups(); if (!g.length) return '';
+  return '<div class="field"><div class="lbl">Your groups</div><div class="stack">' + g.map(function (x) {
+    return '<div style="display:flex;gap:8px"><button type="button" class="btn block" style="flex:1;justify-content:flex-start" data-a="useCode" data-v="' + esc(x.code) + '">' + esc(x.name || x.code) + '</button>' +
+      '<button type="button" class="btn quiet" data-a="forgetCode" data-v="' + esc(x.code) + '" aria-label="Remove ' + esc(x.name || x.code) + ' from this device">\u00d7</button></div>';
+  }).join('') + '</div></div>';
+}
 function viewCode() {
   return '<main class="content narrow">' + brandHTML() +
-    '<p style="margin:0;color:var(--muted)">Enter your group code and everyone in the group will appear. Don\'t have a code? Start a new group.</p>' +
-    '<div class="field"><label for="code">Group code</label>' +
+    '<p style="margin-top:0;margin-bottom:0;color:var(--muted)">Enter your group code and everyone in the group will appear. Don\'t have a code? Start a new group.</p>' +
+    savedGroupsHTML() +
+    '<div class="field"><label for="code">' + (savedGroups().length ? 'Or enter a different code' : 'Group code') + '</label>' +
     '<input id="code" class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XMAS-ABC123" style="letter-spacing:.08em"></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
     '<div class="stack"><button type="button" class="btn primary block" data-a="codeGo">Find my name</button>' +
@@ -817,6 +885,35 @@ function viewInsights() {
 }
 
 var GRIP = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><circle cx="6.5" cy="4" r="1.5"/><circle cx="11.5" cy="4" r="1.5"/><circle cx="6.5" cy="9" r="1.5"/><circle cx="11.5" cy="9" r="1.5"/><circle cx="6.5" cy="14" r="1.5"/><circle cx="11.5" cy="14" r="1.5"/></svg>';
+// A clean copy of your list for paper or PDF. It never contains claims, comments or anyone else's name.
+function printSheet(mine) {
+  if (!mine.length) return '';
+  var date = ''; try { date = new Date().toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) {}
+  var items = mine.map(function (it, i) {
+    var how = it.mode === 'several' ? 'Several people can get this' : it.mode === 'group' ? 'Group gift is fine' : '';
+    return '<li><div class="ps-name"><span>' + (i + 1) + '. ' + esc(it.name) + '</span><span>' + esc(it.price) + '</span></div>' +
+      (it.specs ? '<div class="ps-line">' + esc(it.specs) + '</div>' : '') +
+      (it.notes ? '<div class="ps-line">' + esc(it.notes) + '</div>' : '') +
+      (how ? '<div class="ps-line ps-dim">' + how + '</div>' : '') +
+      (it.links || []).map(function (l) { return '<div class="ps-link">' + esc(l.label ? l.label + ': ' : '') + esc(l.url) + '</div>'; }).join('') + '</li>';
+  }).join('');
+  return '<section class="print-sheet" aria-hidden="true"><h1>' + esc(state.me) + '\'s Christmas list</h1><div class="ps-meta">Christmas Gift Lists \u00b7 ' + esc(date) + '</div><ol>' + items + '</ol></section>';
+}
+function viewPublic() {
+  var d = ui.pub || { owner: '', items: [] };
+  var cards = d.items.map(function (it) {
+    var note = it.taken ? (it.mode === 'one' ? 'This gift has been claimed' : 'Someone is already getting this') : '';
+    return '<article class="card' + (it.taken ? ' taken' : '') + '"><div class="title" style="cursor:default">' + esc(it.name) + '</div>' + detailsHTML(it) + linksHTML(it) +
+      (note ? '<div class="row"><span class="pill">' + note + '</span></div>' : '') + '</article>';
+  }).join('') || '<div class="panel muted">Nothing on this list yet.</div>';
+  var top = state.me
+    ? '<header class="hdr sub"><button type="button" class="back" data-a="tab" data-v="lists">' + ICON.back + 'Back</button><h1>' + esc(d.owner) + '\'s list</h1>' + DECO + '</header>'
+    : '<header class="hdr"><div class="topbar"><h1>' + esc(d.owner) + '\'s list</h1><div class="right">' + themeBtn() + '</div></div>' + DECO + '</header>';
+  return '<main class="content narrow">' + top +
+    '<div class="banner"><div>This is a view-only copy of ' + esc(d.owner) + '\'s Christmas list. Gifts marked claimed are already being taken care of. To claim a gift or leave a comment, ask ' + esc(d.owner) + ' for their group code.</div></div>' +
+    '<div class="cards">' + cards + '</div>' +
+    (state.me ? '' : '<button type="button" class="btn block" data-a="pubSignin">I have a group code: sign in</button>') + '</main>';
+}
 function viewMyList() {
   var me = state.me;
   var mine = state.items.filter(function (i) { return i.owner === me && !i.removed; });
@@ -831,11 +928,20 @@ function viewMyList() {
       (tag ? '<div class="small muted">' + esc(tag.slice(3)) + '</div>' : '') + '</button></div>';
   }).join('');
   if (!mine.length) rows = '<div class="panel muted">Your list is empty. Add the first item.</div>';
-  return '<main class="content narrow">' + topbar('My list') + errBanner() +
-    '<div class="banner">' + ICON.eyeoff + '<div>Surprise protected. Claims and comments on your items are hidden from you. Everyone else sees them.' +
+  var side = '<div class="banner">' + ICON.eyeoff + '<div>Surprise protected. Claims and comments on your items are hidden from you. Everyone else sees them.' +
       ((state.families || []).length ? ' Your list is visible to everyone in ' + state.families.map(function (f) { return esc(f.name); }).join(' and ') + '.' : '') + '</div></div>' +
-    '<div class="small muted">' + mine.length + ' items · tap one to edit' + (mine.length > 1 ? ' · drag ⠿ to put what you want most at the top. Everyone sees this order.' : '') + '</div>' +
-    '<button type="button" class="btn primary block" data-a="new">' + ICON.plus + 'Add item</button><div class="cards" id="mine">' + rows + '</div></main>' + nav('mylist');
+    '<button type="button" class="btn primary block" data-a="new">' + ICON.plus + 'Add item</button>' +
+    '<div class="panel" style="gap:8px"><h2 style="font-size:16px">Share your list</h2>' +
+      '<button type="button" class="btn block" data-a="shareList">' + (ui.copied === 'list' ? 'Link copied' : 'Share link') + '</button>' +
+      '<button type="button" class="btn quiet block" style="color:var(--accent-text)" data-a="publicToggle" aria-pressed="' + state.publicOn + '">' + (state.publicOn ? 'Anyone with the link can view. Turn off' : 'Let anyone with the link view') + '</button>' +
+      '<div class="small muted">' + (state.publicOn
+        ? 'People outside your groups see your gifts, and which are claimed, never by whom. They can\'t claim or comment.'
+        : 'Right now the link works for people in your groups. Turn this on for family or friends who aren\'t.') + '</div>' +
+      (mine.length ? '<button type="button" class="btn quiet block" style="color:var(--accent-text)" data-a="print">Print or save as PDF</button>' : '') + '</div>';
+  return '<main class="content">' + topbar('My list') + errBanner() +
+    '<div class="split-body"><div class="side" style="display:flex;flex-direction:column;gap:12px">' + side + '</div>' +
+    '<section style="display:flex;flex-direction:column;gap:12px;min-width:0"><div class="small muted">' + mine.length + ' items · tap one to edit' + (mine.length > 1 ? ' · drag ⠿ to put what you want most at the top. Everyone sees this order.' : '') + '</div>' +
+    '<div class="cards" id="mine">' + rows + '</div></section></div>' + printSheet(mine) + '</main>' + nav('mylist');
 }
 
 function viewEdit() {
@@ -865,18 +971,20 @@ function viewEdit() {
     '<button type="button" class="btn primary block" data-a="saveItem">Save</button>' + removeBtn + '</main>';
 }
 
+function withNav(h, active) { return h.indexOf('class="nav"') > -1 ? h : h + nav(active); }
 function html() {
-  if (!state.me && ui.view !== 'signin') ui.view = 'signin';
+  if (!state.me && ui.view !== 'signin' && ui.view !== 'public') ui.view = 'signin';
   switch (ui.view) {
+    case 'public': return state.me ? withNav(viewPublic(), '') : viewPublic();
     case 'lists': return viewLists();
-    case 'detail': return viewDetail();
+    case 'detail': return withNav(viewDetail(), '');
     case 'mylist': return viewMyList();
     case 'shop': return viewShop();
-    case 'admin': return viewAdmin();
-    case 'families': return viewFamilies();
-    case 'inbox': return viewInbox();
-    case 'insights': return viewInsights();
-    case 'edit': return viewEdit();
+    case 'admin': return withNav(viewAdmin(), '');
+    case 'families': return withNav(viewFamilies(), '');
+    case 'inbox': return withNav(viewInbox(), '');
+    case 'insights': return withNav(viewInsights(), '');
+    case 'edit': return withNav(viewEdit(), 'mylist');
     default: return viewSignin();
   }
 }
@@ -886,7 +994,7 @@ function html() {
 var TITLES = { lists: 'Gift lists', shop: 'My shopping', mylist: 'My list', inbox: 'Inbox', families: 'Groups', admin: 'Admin', insights: 'Insights', edit: 'Edit item' };
 function pathFor() {
   switch (ui.view) {
-    case 'lists': return ui.person ? '/lists/' + encodeURIComponent(ui.person) : '/lists';
+    case 'lists': return ui.person && state.shareIds[ui.person] ? '/l/' + state.shareIds[ui.person] : '/lists';
     case 'shop': return '/shop';
     case 'mylist': return '/mine';
     case 'detail': return ui.itemId ? '/item/' + encodeURIComponent(ui.itemId) : '/lists';
@@ -895,6 +1003,7 @@ function pathFor() {
     case 'families': return '/groups';
     case 'admin': return '/admin';
     case 'insights': return '/insights';
+    case 'public': return ui.pubId ? '/l/' + ui.pubId : null;
     default: return null;
   }
 }
@@ -925,6 +1034,17 @@ async function routeTo(path, mode) {
     else if (v === 'groups') { ui.note = ''; go('families'); }
     else if (v === 'admin' && state.admin) { await act('admin'); }
     else if (v === 'insights' && state.superAdmin) { await act('insights'); }
+    else if (v === 'l') {
+      // A shared link names one specific person by a random id, so same-named people never get mixed up.
+      var who = null; Object.keys(state.shareIds).forEach(function (n) { if (state.shareIds[n] === m[1]) who = n; });
+      if (who && who !== me) { ui.person = who; go('lists'); }
+      else if (who) go('mylist');
+      else {
+        // Not in one of your groups. If its owner turned on the public link, show the view-only copy.
+        try { var pr = await call('publicList', { id: m[1] }); ui.pub = pr.publicList; ui.pubId = m[1]; go('public'); }
+        catch (e) { ui.person = null; go('lists'); ui.err = 'We could not find that list. If it is for your family, ask for the group code so you can join.'; render(); }
+      }
+    }
     else if (v === 'lists') { ui.person = m[1] || null; go('lists'); }
     else go('lists');
   } finally { ui.urlMode = 'push'; }
@@ -969,6 +1089,8 @@ async function call(action, data) {
 }
 function applyData(d) {
   if (d.me !== undefined) state.me = d.me;
+  if (d.shareIds) state.shareIds = d.shareIds;
+  if (d.publicOn !== undefined) state.publicOn = !!d.publicOn;
   if (d.people) state.people = d.people.map(function (p) { return typeof p === 'string' ? { name: p, hasPin: true } : p; });
   if (d.items) state.items = d.items;
   if (d.shop) state.shop = d.shop;
@@ -977,7 +1099,7 @@ function applyData(d) {
   if (d.inbox) { state.inbox = d.inbox; state.unread = d.unread || 0; }
   if (d.askable) ui.askable = d.askable;
   if (d.insights) ui.insights = d.insights;
-  if (d.code) { ui.code = d.code; storeCode(d.code); }
+  if (d.code) { ui.code = d.code; storeCode(d.code); rememberGroup(d.code, ui.familyName); }
   if (d.adminFamilies) ui.adminData = d.adminFamilies;
   if (d.admin !== undefined) state.admin = !!d.admin;
   if (d.superAdmin !== undefined) state.superAdmin = !!d.superAdmin;
@@ -989,8 +1111,9 @@ function setBusy(on) {
   if (a && a.style) { a.style.opacity = on ? '0.7' : ''; a.setAttribute('aria-busy', on ? 'true' : 'false'); }
 }
 async function toSignin(msg) {
+  var code0 = ui.code;
   state.me = null; state.items = []; state.families = []; state.shop = { claims: {}, budgets: {} }; state.admin = false; state.superAdmin = false; state.inbox = []; state.unread = 0; ui.insights = null; ui.draft = ''; ui.tags = []; ui.usage = null; ui.adminData = null; ui.selName = null; ui.menu = false; ui.form = null; ui.signinMode = ''; ui.note = '';
-  if (ui.code) { try { applyData(await call('people', { code: ui.code })); } catch (e) { ui.code = null; storeCode(null); msg = msg || e.message; } }
+  if (ui.code) { try { applyData(await call('people', { code: ui.code })); } catch (e) { if (e.status === 404) { ui.code = null; storeCode(null); forgetGroup(code0); } msg = msg || e.message; } }
   try { if (!ui.intent && location.pathname !== '/') ui.intent = location.pathname; } catch (e) {}
   ui.view = 'signin'; ui.err = msg || ''; render();
 }
@@ -1156,6 +1279,8 @@ async function act(a, v) {
       ui.confirmKey = null; ui.note = '';
       if (await mut('leaveFamily', { familyId: v })) ui.family = null;
       render(); break;
+    case 'useCode': ui.err = ''; try { applyData(await call('people', { code: v })); ui.selName = null; } catch (e) { ui.err = e.message; if (e.status === 404) forgetGroup(v); } render(); break;
+    case 'forgetCode': forgetGroup(v); render(); break;
     case 'codeGo': {
       var cv = val('code').trim();
       if (!cv) { ui.err = 'Type your group code first.'; render(); break; }
@@ -1174,6 +1299,18 @@ async function act(a, v) {
       if (await mut('startFamily', { familyName: fnm, name: snm, pin: spn, dev: devInfo() })) { ui.signinMode = ''; ui.family = null; await afterLogin(); } else render();
       break;
     }
+    case 'shareList': {
+      var sid = state.shareIds[me]; if (!sid) break;
+      var url = location.origin + '/l/' + sid;
+      var msg = me + '\'s Christmas list: ' + url;
+      try { if (navigator.share) { await navigator.share({ title: 'Christmas Gift Lists', text: me + '\'s Christmas list', url: url }); break; } } catch (e) { if (e && e.name === 'AbortError') break; }
+      try { await navigator.clipboard.writeText(msg); ui.copied = 'list'; render(); setTimeout(function () { ui.copied = null; if (ui.view === 'mylist') render(); }, 2500); }
+      catch (e) { try { window.prompt('Copy this link', url); } catch (e2) {} }
+      break;
+    }
+    case 'publicToggle': await mut('setPublic', { on: !state.publicOn }); render(); break;
+    case 'pubSignin': ui.intent = location.pathname; await toSignin(''); break;
+    case 'print': try { window.print(); } catch (e) {} break;
     case 'new': ui.form = newForm(); go('edit'); break;
     case 'edit':
       it = getItem(v); if (!it || it.owner !== me) break;
@@ -1294,7 +1431,12 @@ async function boot() {
   try { ui.intent = location.pathname; } catch (e) {}
   try { applyData(await call('bootstrap', { open: true, dev: devInfo() })); await routeTo(location.pathname, 'replace'); return; }
   catch (e) {
-    if (e.status === 401) { if (ui.code) { try { applyData(await call('people', { code: ui.code })); } catch (e2) { ui.code = null; storeCode(null); ui.err = e2.message; } } }
+    // Not signed in, but opened someone's shared link: show the public copy if they turned it on.
+    var sg = segs(typeof location !== 'undefined' ? location.pathname : '/');
+    if (e.status === 401 && sg[0] === 'l' && sg[1]) {
+      try { var pr0 = await call('publicList', { id: sg[1] }); ui.pub = pr0.publicList; ui.pubId = sg[1]; ui.view = 'public'; render(); return; } catch (e0) {}
+    }
+    if (e.status === 401) { if (ui.code) { try { applyData(await call('people', { code: ui.code })); } catch (e2) { if (e2.status === 404) { ui.code = null; storeCode(null); } ui.err = e2.message; } } }
     else ui.err = e.message;
     ui.view = 'signin';
   }
@@ -1351,7 +1493,7 @@ appEl.addEventListener('keydown', function (e) {
 setInterval(refresh, 20000);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refresh(); });
 applyTheme();
-window.__gt = { commitOrder: commitOrder, mineIds: mineIds, html: html, act: act, state: function () { return state; }, ui: ui, boot: boot, refresh: refresh };
+window.__gt = { commitOrder: commitOrder, mineIds: mineIds, html: html, act: act, state: function () { return state; }, ui: ui, boot: boot, refresh: refresh, routeTo: routeTo };
 boot();
 })();
 </script>

@@ -5,6 +5,8 @@
 create table people (
   name text primary key,   -- internal handle, unique. Never shown.
   label text,              -- the name people see; may repeat.
+  share_id text unique,    -- random id used in list links (/l/<id>).
+  public_on boolean not null default false,  -- true = anyone with the link can see a read-only copy.
   pin_hash text,
   fails int not null default 0,
   locked_until timestamptz,

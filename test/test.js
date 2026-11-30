@@ -13,9 +13,12 @@ function fakeDb() {
   let clock = 0;
   const now = () => new Date(Date.now() + (clock++)).toISOString();
   const db = {
+    getPersonByShare: async (id) => { const p = t.people.find((x) => x.share_id === id); return p ? { name: p.name, label: p.label, public_on: !!p.public_on } : null; },
+    setPublic: async (n, on) => { const p = t.people.find((x) => x.name === n); if (p) p.public_on = !!on; },
+    setShareId: async (n, id) => { const p = t.people.find((x) => x.name === n); if (p && !p.share_id) p.share_id = id; },
     getPerson: async (n) => t.people.find((p) => p.name === n) || null,
-    listPeople: async () => t.people.map((p) => ({ name: p.name, label: p.label, pin_hash: p.pin_hash, created_at: p.created_at })),
-    createPerson: async (name, label) => { t.people.push({ name, label: label || name, pin_hash: null, fails: 0, locked_until: null, created_at: now() }); },
+    listPeople: async () => t.people.map((p) => ({ name: p.name, label: p.label, share_id: p.share_id, public_on: p.public_on, pin_hash: p.pin_hash, created_at: p.created_at })),
+    createPerson: async (name, label, share_id) => { t.people.push({ name, label: label || name, share_id: share_id || null, pin_hash: null, fails: 0, locked_until: null, created_at: now() }); },
     setPin: async (n, h) => { const p = t.people.find((x) => x.name === n); p.pin_hash = h; p.fails = 0; p.locked_until = null; },
     setFails: async (n, f, l) => { const p = t.people.find((x) => x.name === n); p.fails = f; p.locked_until = l; },
     touchSeen: async (n) => { t.people.find((x) => x.name === n).last_seen = new Date().toISOString(); },
@@ -86,7 +89,7 @@ const { db, t } = fakeDb();
 const handler = createHandler(db, () => ({ SESSION_SECRET: 'test-secret-value' }));
 
 // ---------- browser simulator ----------
-const clientSrc = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8').match(/<script>\n([\s\S]*?)<\/script>/)[1];
+const clientSrc = (fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8').match(/<script>\n[\s\S]*?<\/script>/g) || []).map((m) => m.slice(9, -9)).sort((a, b) => b.length - a.length)[0]; // the app is the longest inline script
 
 let ipN = 0;
 function makeBrowser(ip) {
@@ -270,10 +273,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(jake.gt.state().shop.budgets[''] === undefined && jake.gt.state().shop.budgets.Kat === 120, 'budget can be removed');
   check((await anon.raw({ action: 'setBudget', amount: '5' })).status === 401, 'budgets need a session');
 
+  await jake.gt.act('tab', 'mylist');
+  check(/class="print-sheet"/.test(jake.appEl.innerHTML) && /Jake's Christmas list/.test(jake.appEl.innerHTML) && /data-a="print"/.test(jake.appEl.innerHTML), 'My list has a printable copy');
+  const sheet = (jake.appEl.innerHTML.match(/<section class="print-sheet"[\s\S]*?<\/section>/) || [''])[0];
+  check(!/claim|comment|Kat|Devin|Mom/.test(sheet), 'the printable copy has no claims, comments or other people\'s names');
   // ---- countdown
   const todayD = new Date(); const toXmas = Math.round((new Date(2026, 11, 25) - new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate())) / 86400000);
   await jake.gt.act('tab', 'lists');
-  if (toXmas > 1) check(jake.appEl.innerHTML.includes(toXmas + ' days until Christmas'), 'countdown shows days to Christmas');
+  if (toXmas > 1) { const dm = jake.appEl.innerHTML.match(/id="cd-d">(\d+)</); check(dm && [toXmas - 1, toXmas].indexOf(Number(dm[1])) > -1 && /id="cd-h"/.test(jake.appEl.innerHTML) && /id="cd-s"/.test(jake.appEl.innerHTML), 'countdown shows days, hours, minutes and seconds to Christmas'); }
   else if (toXmas === 0) check(/Merry Christmas/.test(jake.appEl.innerHTML), 'countdown says Merry Christmas on the day');
 
   // ---- admin: only Jake
@@ -467,6 +474,42 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await devin.gt.act('answer', devin.gt.state().inbox.find((n) => n.kind === 'ask' && !n.answered).id);
   check(t.comments.some((c) => c.author === 'Devin' && c.body === 'Green please') && t.items.find((i) => i.id === scarf.id).notes.indexOf('Green please') === -1, 'Send answer posts without touching the notes');
 
+  // ---- share links name one specific person
+  const sids = t.people.map((p) => p.share_id).filter(Boolean);
+  check(sids.length === t.people.length && new Set(sids).size === sids.length, 'every person has their own share id');
+  await jake.gt.refresh();
+  const katName = Object.keys(jake.gt.state().shareIds).find((n) => /^Kat/.test(n)), katId = jake.gt.state().shareIds[katName], jakeId = jake.gt.state().shareIds.Jake;
+  check(katId && jakeId && katId !== jakeId, 'visible people each have a share id');
+  await jake.gt.routeTo('/l/' + katId, 'none');
+  check(jake.gt.ui.view === 'lists' && jake.gt.ui.person === katName, 'a shared link opens that person\'s list');
+  await jake.gt.routeTo('/l/' + jakeId, 'none');
+  check(jake.gt.ui.view === 'mylist', 'your own link opens your own list');
+  await jake.gt.routeTo('/l/doesnotexist', 'none');
+  check(/could not find that list/.test(jake.gt.ui.err), 'an unknown link says so without revealing anything');
+  const twin = t.people.find((p) => p.name === 'Jake~2');
+  check(twin && twin.share_id !== jakeId && !JSON.stringify(fakeJake.gt.state().shareIds).includes(jakeId), 'a second Jake has a different link, and cannot open the first Jake\'s list');
+  await fakeJake.gt.routeTo('/l/' + jakeId, 'none');
+  check(/could not find that list/.test(fakeJake.gt.ui.err), 'a link to a list outside your groups just says it could not be found');
+  // ---- public view-only link
+  const kRow = t.people.find((p) => p.name === 'Kat'), kItem = t.items.find((i) => i.owner === 'Kat' && !i.removed);
+  t.claims = t.claims.filter((c) => c.item_id !== kItem.id); t.claims.push({ item_id: kItem.id, person: 'Mom', status: 'planned', spent: null });
+  const free = t.items.find((i) => i.owner === 'Kat' && !i.removed && i.id !== kItem.id);
+  if (free) t.claims = t.claims.filter((c) => c.item_id !== free.id);
+  check((await anon.raw({ action: 'publicList', id: kRow.share_id })).status === 404, 'a list is private until its owner shares it');
+  check((await kat2.raw({ action: 'setPublic', on: true })).status === 200 && kRow.public_on === true, 'the owner can turn the public link on');
+  const pub = await anon.raw({ action: 'publicList', id: kRow.share_id });
+  const pj = JSON.stringify(pub.body);
+  check(pub.status === 200 && pub.body.publicList.owner === 'Kat' && pub.body.publicList.items.some((i) => i.id === kItem.id), 'anyone with the link sees the list, without signing in');
+  check(pub.body.publicList.items.find((i) => i.id === kItem.id).taken === true && (!free || pub.body.publicList.items.find((i) => i.id === free.id).taken === false), 'claimed gifts are marked claimed');
+  check(!/Mom|Jake|Devin|claims|person/.test(pj.replace(/Kat/g, '')), 'the public copy never says who claimed anything or who is in the family');
+  check(JSON.stringify(Object.keys(pub.body.publicList.items[0]).sort()) === JSON.stringify(['id', 'links', 'mode', 'name', 'notes', 'price', 'specs', 'taken']), 'the public copy has only gift details');
+  const ownerView = await kat2.raw({ action: 'publicList', id: kRow.share_id });
+  check(ownerView.body.publicList.items.every((i) => i.taken === false), 'the owner never sees claims, even on their own public link');
+  check((await anon.raw({ action: 'publicList', id: 'nope' })).status === 404, 'a wrong link is not found');
+  check((await anon.raw({ action: 'claim', itemId: kItem.id })).status === 401, 'the public link cannot be used to claim or comment');
+  check((await kat2.raw({ action: 'bootstrap' })).body.publicOn === true, 'the owner sees that sharing is on');
+  await kat2.raw({ action: 'setPublic', on: false });
+  check((await anon.raw({ action: 'publicList', id: kRow.share_id })).status === 404, 'turning it off closes the link right away');
   // composer on the client
   await kat2.gt.refresh(); await kat2.gt.act('open', scarf.id);
   check(kat2.gt.ui.scope === 'all' && /Everyone who can see this list/.test(kat2.appEl.innerHTML) && /Ask someone/.test(kat2.appEl.innerHTML), 'the comment box offers a scope and Ask someone');
