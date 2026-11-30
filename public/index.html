@@ -475,7 +475,7 @@ var MODES = [
 
 var ui = { extra: null, openDone: {}, pop: null, celebrate: null, view: 'signin', selName: null, err: '', person: null, itemId: null, form: null, menu: false, adding: false, confirmRemove: false, budgetEdit: null, confirmKey: null, usage: null, adminData: null, tipHidden: false, code: null, familyName: '', signinMode: '', family: null, note: '', welcome: '', scope: 'all', tags: [], tagOpen: false, askable: [], draft: '', insights: null, insTable: false };
 try { ui.sort = localStorage.getItem('bdx_sort') || 'pref'; } catch (e) {}
-try { ui.code = localStorage.getItem('bdx_code') || null; ui.family = localStorage.getItem('bdx_fam') || null; } catch (e) {}
+try { ui.code = localStorage.getItem('bdx_code') || null; ui.family = localStorage.getItem('bdx_fam') || null; ui.shopGroup = localStorage.getItem('bdx_shopfam') || null; } catch (e) {}
 // Groups this device has signed in to, so you never retype a code.
 function savedGroups() { try { var a = JSON.parse(localStorage.getItem('bdx_codes') || '[]'); return Array.isArray(a) ? a.filter(function (g) { return g && g.code; }) : []; } catch (e) { return []; } }
 function rememberGroup(code, name) {
@@ -970,9 +970,13 @@ function treeTracker(N, lit) {
 }
 function viewShop() {
   var cl = state.shop.claims, bud = state.shop.budgets, dn = state.shop.done || {};
-  var mine = state.items.filter(function (i) { return cl[i.id]; });
+  // Group filter: "Everyone" (each person once) by default, or just the people in one group.
+  var sg = null, fams = state.families || [];
+  for (var fi = 0; fi < fams.length; fi++) if (fams[fi].id === ui.shopGroup) sg = fams[fi];
+  function vis(n) { return !sg || sg.members.indexOf(n) > -1; }
+  var mine = state.items.filter(function (i) { return cl[i.id] && vis(i.owner); });
   function cost(it) { var c = cl[it.id]; return (c.spent !== null && c.spent !== undefined) ? c.spent : estimate(it); }
-  var paid = 0, planned = 0, toBuy = 0, byOwner = {}, extras = state.shop.extras || [], exBy = {};
+  var paid = 0, planned = 0, toBuy = 0, byOwner = {}, extras = (state.shop.extras || []).filter(function (x) { return vis(x.forPerson); }), exBy = {};
   extras.forEach(function (x) {
     (exBy[x.forPerson] = exBy[x.forPerson] || []).push(x);
     if (x.status === 'planned') { planned += x.spent || 0; toBuy++; } else paid += x.spent || 0;
@@ -988,7 +992,7 @@ function viewShop() {
   extras.forEach(function (x) { nAll++; if (x.status === 'wrapped') nWr++; });
   var total = paid + planned, overall = 0, spentB = 0, anyB = false;
   Object.keys(bud).forEach(function (n) {
-    if (n === '' || bud[n] === undefined) return;
+    if (n === '' || bud[n] === undefined || !vis(n)) return;
     anyB = true; overall += bud[n];
     (byOwner[n] || []).forEach(function (it) { if (!it.removed) spentB += cost(it); });
     (exBy[n] || []).forEach(function (x) { spentB += x.spent || 0; });
@@ -1003,7 +1007,7 @@ function viewShop() {
     (anyB && overall ? '<div class="bar' + (spentB > overall ? ' over' : '') + '" role="img" aria-label="' + Math.round(spentB / overall * 100) + ' percent of overall budget"><div style="width:' + Math.min(100, spentB / overall * 100) + '%"></div></div>' : '') +
     (anyB ? '' : '<div class="small muted">Set a budget for anyone below.</div>') + '</div>' +
     '<div class="small muted">Only you can see this page.</div></div>';
-  var sections = state.people.filter(function (p) { return p.name !== state.me; }).map(function (p) {
+  var sections = state.people.filter(function (p) { return p.name !== state.me && vis(p.name); }).map(function (p) {
     var list = byOwner[p.name] || [], xl = exBy[p.name] || [], sum = 0;
     list.forEach(function (it) { if (!it.removed) sum += cost(it); });
     xl.forEach(function (x) { sum += x.spent || 0; });
@@ -1050,9 +1054,16 @@ function viewShop() {
     return '<section class="shopsec">' + head + (cards ? '<div class="cards wide">' + cards + '</div>' : '') + '</section>';
   }).join('');
   if (!mine.length && !extras.length) sections = '<div class="panel muted">Claim a gift from someone\'s list, or add your own under a name below.</div>' + sections; // '<div class="panel muted">Claim a gift from someone\'s list, or add one of your own.</div>';
-  return '<main class="content">' + topbar('My shopping') + errBanner() + countdownHTML() + famChips() + '<div class="shop-body"><div class="shop-side">' + summary + '</div><div class="shop-main">' + sections + '</div></div></main>' + nav('shop');
+  return '<main class="content">' + topbar('My shopping') + errBanner() + countdownHTML() + shopChips(sg) + '<div class="shop-body"><div class="shop-side">' + summary + '</div><div class="shop-main">' + sections + '</div></div></main>' + nav('shop');
 }
 
+function shopChips(sg) {
+  var fs = state.families || [];
+  if (fs.length < 2) return '';
+  return '<div class="chips" role="group" aria-label="Show shopping for">' +
+    '<button type="button" class="chip" data-a="shopFam" data-v="" aria-pressed="' + (!sg) + '">Everyone</button>' +
+    fs.map(function (f) { return '<button type="button" class="chip" data-a="shopFam" data-v="' + esc(f.id) + '" aria-pressed="' + (!!sg && sg.id === f.id) + '">' + esc(f.name) + '</button>'; }).join('') + '</div>';
+}
 function welcomeHTML(f) { return f && f.welcome ? '<div class="welcome">' + esc(f.welcome) + '<span class="by">Note for ' + esc(f.name) + '</span></div>' : ''; }
 function famChips() {
   var fs = state.families || [];
@@ -1771,6 +1782,7 @@ async function act(a, v) {
     }
     case 'setRole': { var rr = String(v).split('|'); await mut('setRole', { familyId: rr[0], name: rr[1], role: rr[2] }); render(); break; }
     case 'families': ui.menu = false; ui.note = ''; go('families'); break;
+    case 'shopFam': ui.shopGroup = v || null; try { localStorage.setItem('bdx_shopfam', v || ''); } catch (e) {} render(); break;
     case 'fam': ui.family = v; try { localStorage.setItem('bdx_fam', v); } catch (e) {} ui.person = null; render(); break;
     case 'invite': ui.sheet = { id: v, note: '' }; render(); break;
     case 'sheetClose': ui.sheet = null; render(); break;
