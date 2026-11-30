@@ -36,6 +36,9 @@ function fakeDb() {
     listBudgets: async (person) => t.budgets.filter((b) => b.person === person).map((b) => ({ for_person: b.for_person, amount: b.amount })),
     setBudget: async (person, for_person, amount) => { t.budgets = t.budgets.filter((b) => !(b.person === person && b.for_person === for_person)); t.budgets.push({ person, for_person, amount }); },
     deleteBudget: async (person, for_person) => { t.budgets = t.budgets.filter((b) => !(b.person === person && b.for_person === for_person)); },
+    listShopDone: async (person) => (t.shopDone || []).filter((d) => d.person === person).map((d) => ({ for_person: d.for_person })),
+    setShopDone: async (person, for_person) => { t.shopDone = (t.shopDone || []).filter((d) => !(d.person === person && d.for_person === for_person)); t.shopDone.push({ person, for_person }); },
+    clearShopDone: async (person, for_person) => { t.shopDone = (t.shopDone || []).filter((d) => !(d.person === person && d.for_person === for_person)); },
     listFamilies: async () => t.families.slice(),
     getFamilyByCode: async (c) => t.families.find((f) => f.code === c) || null,
     insertFamily: async (row) => { const r = Object.assign({ id: crypto.randomUUID(), shop_by: '', created_at: now() }, row); t.families.push(r); return r; },
@@ -254,6 +257,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(/Your shopping/.test(jake.appEl.innerHTML) && /\$52/.test(jake.appEl.innerHTML), 'shopping page totals planned gifts (a $30-40 price counts as 40)');
   await jake.gt.act('status', quilt.id + '|bought');
   check(t.claims.find((c) => c.item_id === quilt.id && c.person === 'Jake').status === 'bought', 'status saved');
+  await jake.gt.act('status', quilt.id + '|received');
+  check(t.claims.find((c) => c.item_id === quilt.id && c.person === 'Jake').status === 'received', 'received status saved');
+  check((await jake.raw({ action: 'setStatus', itemId: quilt.id, status: 'given' })).status === 400, 'old given status no longer accepted');
+  await jake.gt.act('status', quilt.id + '|wrapped');
+  check(/1 of \d+ wrapped/.test(jake.appEl.innerHTML), 'per-person progress shows wrapped count');
+  const ownerOfQuilt = jake.gt.state().items.find((i) => i.id === quilt.id).owner;
+  await jake.gt.act('doneOn', ownerOfQuilt);
+  check(jake.gt.state().shop.done[ownerOfQuilt] === true && /All set for/.test(jake.appEl.innerHTML), 'person can be checked off as done');
+  check((await jake.raw({ action: 'setDone', forPerson: 'Jake', done: true })).status === 400, 'cannot mark yourself done');
+  await jake.gt.act('doneOff', ownerOfQuilt);
+  check(!jake.gt.state().shop.done[ownerOfQuilt], 'done can be undone');
+  await jake.gt.act('status', quilt.id + '|bought');
   await jake.gt.act('spent', quilt.id + '|45.50');
   check(t.claims.find((c) => c.item_id === quilt.id && c.person === 'Jake').spent === 45.5, 'amount paid saved');
   check(/\$45\.50/.test(jake.appEl.innerHTML), 'paid amount shows as spent');
