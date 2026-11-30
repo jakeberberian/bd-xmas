@@ -44,19 +44,20 @@
   --berry: #8C2F3A;
   --body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --r: 8px;
+  --snow: #FFFFFF; --snow-edge: #D9DAD3;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #121715; --card: #1A211E; --ink: #ECEFEA; --muted: #A3ADA6; --line: #303B36;
     --accent: #2F7A5C; --accent-text: #8FD1B3; --on-accent: #FFFFFF; --tint: #1D3329; --chip: #252E2A;
-    --danger: #F09AA3; --danger-tint: #36202A; --band: #1A3A2E; --berry: #B5505C; color-scheme: dark;
+    --danger: #F09AA3; --danger-tint: #36202A; --band: #1A3A2E; --berry: #B5505C; --snow: #D4DFDA; --snow-edge: #D4DFDA; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #121715; --card: #1A211E; --ink: #ECEFEA; --muted: #A3ADA6; --line: #303B36;
   --accent: #2F7A5C; --accent-text: #8FD1B3; --on-accent: #FFFFFF; --tint: #1D3329; --chip: #252E2A;
-  --danger: #F09AA3; --danger-tint: #36202A; --band: #1A3A2E; --berry: #B5505C; color-scheme: dark;
+  --danger: #F09AA3; --danger-tint: #36202A; --band: #1A3A2E; --berry: #B5505C; --snow: #D4DFDA; --snow-edge: #D4DFDA; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
@@ -123,6 +124,8 @@ textarea.input { resize: vertical; line-height: 1.4; }
 .comment .meta { font-size: 13px; font-weight: 600; }
 .comment .meta span { font-weight: 400; color: var(--muted); }
 .comment p { margin: 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cacts { display: flex; gap: 8px; margin-top: 6px; }
+.cacts .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .reacts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .react { min-width: 44px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; }
 .react[aria-pressed="true"] { border-color: var(--accent); background: var(--tint); font-weight: 600; }
@@ -382,16 +385,22 @@ article.card.taken .title { opacity: .7; }
 /* quiet winter backdrop in the margins on wide screens */
 .scene { display: none; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .scene svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 150px; fill: var(--accent); opacity: .5; }
-.scene .flakes i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .5; animation: snowfall linear infinite; }
-@keyframes snowfall { from { transform: translateY(0); } to { transform: translateY(105vh); } }
+.scene .flakes i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .6; animation: snowfall linear infinite; }
+@keyframes snowfall { from { transform: translate(0, 0); } 50% { transform: translate(var(--dx, 0), 52vh); } to { transform: translate(0, 105vh); } }
+/* a light snowfall over every screen size, and snow banked along the ground */
+.fall { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+.fall i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .4; animation: snowfall linear infinite; }
+.content::after { content: ''; display: block; flex: none; height: 44px; margin: auto -16px 0; background: var(--snow); opacity: .9; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 20V13Q10 3 22 9T48 8T74 10T100 5V20z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 20V13Q10 3 22 9T48 8T74 10T100 5V20z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat; }
+.scene .ground { position: absolute; left: 0; bottom: 0; width: 100%; height: 56px; fill: var(--snow); opacity: .92; }
 @media (min-width: 1200px) { .scene { display: block; } }
-@media (prefers-reduced-motion: reduce) { .scene .flakes { display: none; } }
+@media (prefers-reduced-motion: reduce) { .scene .flakes, .fall { display: none; } }
 /* desktop / laptop layout */
 @media (min-width: 900px) {
   #app { max-width: 1080px; }
   .shop-body { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 28px; align-items: start; }
   .shop-side { position: sticky; top: 76px; }
   .content { padding: 28px 36px 40px; gap: 18px; }
+  .content::after { margin: auto -36px 0; }
   /* Every page shares one column and one header band; only the form-like pages keep a readable line length. */
   .content.narrow > :not(.hdr) { max-width: 680px; width: 100%; margin-left: auto; margin-right: auto; }
   .nav { order: -1; position: sticky; top: 0; z-index: 6; bottom: auto; justify-content: flex-start; gap: 6px; padding: 8px 32px; border-top: none; border-bottom: 1px solid var(--line); }
@@ -457,7 +466,7 @@ article.card.taken .title { opacity: .7; }
 (function () {
 'use strict';
 
-var EMOJI = ['👍', '❤️', '😂', '🎁'];
+var EMOJI = ['👍', '❤️', '😂', '🎁', '🎄', '👀'];
 var MODES = [
   { id: 'one', short: 'One person only', long: 'One person only' },
   { id: 'several', short: 'Several can', long: 'Several people can each get one' },
@@ -728,8 +737,13 @@ function sceneHTML() {
     x += w * .8 + 14 + (i % 3) * 8;
   }
   var f = '';
-  for (i = 0; i < 16; i++) f += '<i style="left:' + ((i * 61 + 7) % 100) + '%;animation-delay:-' + (i * 1.7) + 's;animation-duration:' + (11 + i % 5 * 2) + 's;width:' + (3 + i % 3) + 'px;height:' + (3 + i % 3) + 'px"></i>';
-  return '<div class="scene" aria-hidden="true"><svg viewBox="0 0 1700 150" preserveAspectRatio="xMidYMax slice">' + t + '</svg><div class="flakes">' + f + '</div></div>';
+  for (i = 0; i < 56; i++) f += '<i style="left:' + ((i * 37 + 11) % 100) + '%;animation-delay:-' + (i * 1.3 % 22).toFixed(1) + 's;animation-duration:' + (10 + i % 7 * 2) + 's;width:' + (2 + i % 4) + 'px;height:' + (2 + i % 4) + 'px;--dx:' + ((i % 5) - 2) * 14 + 'px"></i>';
+  var g2 = '', k, gy = 56;
+  for (k = 0; k <= 1700; k += 100) g2 += 'Q' + (k + 50) + ' ' + (gy - 26 - (k / 100 % 3) * 7) + ' ' + (k + 100) + ' ' + (gy - 12);
+  var ground = '<svg class="ground" viewBox="0 0 1700 56" preserveAspectRatio="none"><path d="M0 56V' + (gy - 12) + g2 + 'V56z"/></svg>';
+  var f2 = '';
+  for (i = 0; i < 26; i++) f2 += '<i style="left:' + ((i * 53 + 5) % 100) + '%;animation-delay:-' + (i * 1.9 % 24).toFixed(1) + 's;animation-duration:' + (13 + i % 6 * 3) + 's;width:' + (2 + i % 3) + 'px;height:' + (2 + i % 3) + 'px;--dx:' + ((i % 5) - 2) * 10 + 'px"></i>';
+  return '<div class="fall" aria-hidden="true">' + f2 + '</div><div class="scene" aria-hidden="true"><svg viewBox="0 0 1700 150" preserveAspectRatio="xMidYMax slice">' + t + '</svg>' + ground + '<div class="flakes">' + f + '</div></div>';
 }
 function garlandSVG() {
   var N = 15, sw = 110, g = '';
@@ -1138,7 +1152,15 @@ function viewDetail() {
     if (c.tagsMe) { var rest = c.tags.filter(function (n) { return n !== me; }); ask = '<div class="ask">Asked you' + (rest.length ? ' and ' + esc(rest.join(', ')) : '') + '</div>'; }
     else if (c.tags && c.tags.length) ask = '<div class="ask">Asked: ' + esc(c.tags.join(', ')) + '</div>';
     var scope = c.scope === 'group' ? '<div class="scope">' + ICON.lock + 'Just ' + esc(c.fam ? famName(c.fam) : 'a group you are not in') + '</div>' : '';
-    return '<div class="comment' + (c.tagsMe ? ' tagged' : '') + '"><div class="meta">' + esc(c.by) + ' <span>· ' + esc(fmtTime(c.at)) + '</span></div>' + ask + '<p>' + esc(c.text) + '</p>' + scope + '<div class="reacts">' + reacts + '</div></div>';
+    var editing = ui.editC === c.id;
+    var body = editing
+      ? '<textarea id="cedit" class="input" rows="3" maxlength="500" aria-label="Edit your comment">' + esc(c.text) + '</textarea>' +
+        '<div class="cacts"><button type="button" class="btn primary" data-a="ceditSave" data-v="' + c.id + '">Save</button><button type="button" class="btn quiet" data-a="ceditCancel">Cancel</button></div>'
+      : '<p>' + esc(c.text) + '</p>';
+    var mineActs = (c.mine && !editing)
+      ? '<div class="cacts"><button type="button" class="btn quiet" data-a="cedit" data-v="' + c.id + '">Edit</button>' +
+        confirmBtn('cdel:' + c.id, 'Delete', 'Tap again to delete', 'cdel', c.id, ' quiet') + '</div>' : '';
+    return '<div class="comment' + (c.tagsMe ? ' tagged' : '') + '"><div class="meta">' + esc(c.by) + ' <span>· ' + esc(fmtTime(c.at)) + (c.edited ? ' · edited' : '') + '</span></div>' + ask + body + scope + '<div class="reacts">' + reacts + '</div>' + mineActs + '</div>';
   }).join('');
   var gname = famName(commentFam(it));
   var scopeSeg = '<div class="seg2" role="group" aria-label="Who can read this comment">' +
@@ -1645,6 +1667,16 @@ async function act(a, v) {
       if (await mut('comment', { itemId: ui.itemId, text: t, scope: ui.scope, familyId: cit ? commentFam(cit) : null, mentions: ui.tags })) { ui.draft = ''; ui.tags = []; ui.tagOpen = false; }
       render(); break;
     }
+    case 'cedit': ui.editC = v; ui.confirmKey = null; render(); break;
+    case 'ceditCancel': ui.editC = null; render(); break;
+    case 'ceditSave': {
+      var et = val('cedit').trim(); if (!et) break;
+      if (await mut('editComment', { commentId: v, text: et })) ui.editC = null;
+      render(); break;
+    }
+    case 'cdel':
+      if (ui.confirmKey !== 'cdel:' + v) { ui.confirmKey = 'cdel:' + v; render(); break; }
+      ui.confirmKey = null; await mut('deleteComment', { commentId: v }); render(); break;
     case 'scope': ui.draft = val('cmt'); ui.scope = v === 'group' ? 'group' : 'all'; render(); break;
     case 'askToggle':
       ui.draft = val('cmt');
