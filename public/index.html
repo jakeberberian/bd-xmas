@@ -420,8 +420,10 @@ article.card.taken .title { opacity: .7; }
 .sortbar { display: flex; align-items: center; gap: 8px; }
 .sortbar select { width: auto; min-height: 36px; padding: 4px 28px 4px 10px; font-size: 14px; }
 .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 70; }
-.sheet { position: fixed; z-index: 71; left: 0; right: 0; bottom: 0; max-width: 460px; margin: 0 auto; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; animation: sheetup .22s ease-out; }
-@keyframes sheetup { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet { position: fixed; z-index: 71; left: 50%; top: 50%; width: min(92vw, 400px); max-height: 88vh; overflow-y: auto; transform: translate(-50%, -50%); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 24px 22px 22px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.45); animation: sheetpop .2s ease-out; }
+@keyframes sheetpop { from { transform: translate(-50%, -46%) scale(.96); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
+.sheet .done { margin-top: 6px; min-height: 48px; }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
 .sheet h2 { font-size: 20px; }
 .sheet .codebox { text-align: center; font-size: 28px; font-weight: 700; letter-spacing: .12em; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--tint); user-select: all; }
 .nudge { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--berry); border-radius: 10px; background: var(--card); }
@@ -887,11 +889,11 @@ function sheetHTML() {
   var fm = null; (state.families || []).forEach(function (f) { if (f.id === ui.sheet.id) fm = f; });
   if (!fm) return '';
   return '<div class="sheet-bg" data-a="sheetClose"></div><div class="sheet" role="dialog" aria-label="Invite to ' + esc(fm.name) + '">' +
-    '<h2>Invite to ' + esc(fm.name) + '</h2><div class="codebox">' + esc(fm.code) + '</div>' +
+    '<h2 style="text-align:center">Invite to ' + esc(fm.name) + '</h2><div class="codebox">' + esc(fm.code) + '</div>' +
     '<button type="button" class="btn primary block" data-a="shareInvite" data-v="' + esc(fm.id) + '">Share invite</button>' +
     '<button type="button" class="btn block" data-a="copyCode" data-v="' + esc(fm.id) + '">Copy code only</button>' +
     '<div class="small muted" role="status" style="text-align:center;min-height:18px">' + esc(ui.sheet.note || '') + '</div>' +
-    '<button type="button" class="btn quiet block" data-a="sheetClose">Done</button></div>';
+    '<button type="button" class="btn block done" data-a="sheetClose">Done</button></div>';
 }
 function viewLists() {
   var me = state.me;
@@ -1106,7 +1108,7 @@ function viewAdmin() {
       var only = m.families < 2;
       var canRemove = m.name !== state.me && !m.site;
       return '<div class="person-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">' + esc(m.name) + '</b>' +
-        '<span>' + (m.role === 'admin' ? '<span class="badge">Admin</span> ' : '') + (u.has_pin ? '<span class="badge">Has a PIN</span>' : '<span class="badge warn">Never signed in</span>') + (locked ? ' <span class="badge warn">Locked</span>' : '') + '</span></div>' +
+        '<span>' + (m.role === 'admin' ? '<span class="badge">Admin</span> ' : '') + (u.has_pin ? '<span class="badge">Has a PIN</span>' : u.last_seen ? '<span class="badge warn">Needs a new PIN</span>' : '<span class="badge warn">Never signed in</span>') + (locked ? ' <span class="badge warn">Locked</span>' : '') + '</span></div>' +
         '<div class="small muted">' + (u.last_seen ? 'Last seen ' + esc(fmtAgo(u.last_seen)) : 'Has not opened it yet') + ' · ' + (u.active_days || 0) + ' active ' + ((u.active_days || 0) === 1 ? 'day' : 'days') + ' · ' + (u.logins || 0) + ' sign-ins</div>' +
         '<div class="small muted">' + (u.wrong_pins || 0) + ' wrong PINs · ' + (u.lockouts || 0) + ' lockouts · list: ' + (u.items || 0) + ((u.items || 0) === 1 ? ' item, ' : ' items, ') + (u.unclaimed || 0) + ' unclaimed' + (m.families > 1 ? ' · in ' + m.families + ' groups' : '') + '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' + confirmBtn('reset:' + m.name, 'Reset PIN', 'Tap again to reset', 'resetPin', m.name) +
@@ -1330,11 +1332,13 @@ function nudgeCard(title, names, tip, btn, good) {
 function insightNudges(d) {
   var use = ui.usage || [], now = Date.now(), out = [];
   function nm(f) { return use.filter(f).map(function (u) { return u.name; }); }
-  var noPin = nm(function (u) { return !u.has_pin; });
+  var noPin = nm(function (u) { return !u.has_pin && !u.last_seen; });
+  var newPin = nm(function (u) { return !u.has_pin && !!u.last_seen; });
   var stuck = nm(function (u) { return u.has_pin && (((u.locked_until && new Date(u.locked_until).getTime() > now)) || (u.wrong_pins || 0) >= 3); });
   var empty = nm(function (u) { return u.has_pin && !(u.items > 0); });
   var quiet = nm(function (u) { return u.has_pin && u.last_seen && now - new Date(u.last_seen).getTime() > 7 * 864e5; });
   var unclaimed = nm(function (u) { return u.items > 0 && u.unclaimed >= u.items; });
+  if (newPin.length) out.push(nudgeCard(plural(newPin.length, 'person needs', 'people need') + ' to pick a new PIN', newPin, 'Their PIN was reset. They choose a new one the next time they sign in.', 'Open Admin'));
   if (noPin.length) out.push(nudgeCard(plural(noPin.length, 'person has', 'people have') + ' never signed in', noPin, 'Send them the invite again. The link fills in the group code for them.', 'Open Admin'));
   if (stuck.length) out.push(nudgeCard(plural(stuck.length, 'person is', 'people are') + ' having trouble with their PIN', stuck, 'Reset their PIN, or unlock them.', 'Open Admin'));
   if (empty.length) out.push(nudgeCard(plural(empty.length, 'person has', 'people have') + ' not listed any gifts', empty, 'Ask them to add three or four ideas so others have something to claim.'));
@@ -1800,8 +1804,8 @@ async function act(a, v) {
       if (!fm) break;
       var origin = typeof location !== 'undefined' ? location.origin : '';
       var link = origin + '/?code=' + encodeURIComponent(fm.code);
-      var msg = 'Join our Christmas gift lists! Open ' + link + ' or go to ' + origin + ' and enter group code ' + fm.code;
-      try { if (a === 'shareInvite' && navigator.share) { await navigator.share({ title: 'Christmas Gift Lists', text: msg }); break; } } catch (e) { if (e && e.name === 'AbortError') break; }
+      var msg = 'Join my group, ' + fm.name + ': ' + link;
+      try { if (a === 'shareInvite' && navigator.share) { await navigator.share({ text: msg }); break; } } catch (e) { if (e && e.name === 'AbortError') break; }
       try { await navigator.clipboard.writeText(msg); if (ui.sheet) ui.sheet.note = 'Invite copied. Paste it into a text.'; else ui.note = 'Invite copied. Paste it into a text.'; }
       catch (e) { if (ui.sheet) ui.sheet.note = msg; else ui.note = msg; }
       render(); break;
