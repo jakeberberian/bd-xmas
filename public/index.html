@@ -397,7 +397,7 @@ article.card.taken .title { opacity: .7; }
   .nav { order: -1; position: sticky; top: 0; z-index: 6; bottom: auto; justify-content: flex-start; gap: 6px; padding: 8px 32px; border-top: none; border-bottom: 1px solid var(--line); }
   .nav button { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 15px; }
   .nav button[aria-current="page"] { background: var(--tint); }
-  .split-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .split-body { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 32px; align-items: start; }
   .split-body .side { position: sticky; top: 76px; }
   .split-body .chips { flex-direction: column; overflow: visible; position: sticky; top: 76px; }
   .split-body .chip { width: 100%; text-align: left; border-radius: 8px; }
@@ -437,6 +437,18 @@ article.card.taken .title { opacity: .7; }
   .btn { font-size: 15.5px; }
   .sortbar select { font-size: 15px; }
 }
+
+.banner.nb { background: transparent; padding: 2px; color: var(--muted); }
+.banner.nb b { color: var(--ink); font-weight: 600; }
+.spanel { padding: 0; gap: 0; overflow: hidden; }
+.spanel h2 { font-size: 15px; padding: 14px 16px 10px; margin: 0; }
+.srow, .slink { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.slink { width: 100%; min-height: 52px; padding-top: 8px; padding-bottom: 8px; background: transparent; border-left: 0; border-right: 0; border-bottom: 0; color: var(--ink); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.slink svg { flex: 0 0 auto; color: var(--accent-text); }
+.slink:hover { background: var(--tint); }
+.stext { flex: 1; min-width: 0; }
+.sname { font-size: 16px; font-weight: 600; }
+.srow .btn { flex: 0 0 auto; min-height: 44px; }
 </style>
 </head>
 <body>
@@ -1379,18 +1391,23 @@ function viewMyList() {
   }).join('');
   if (!mine.length) rows = '<div class="panel muted">Your list is empty. Add the first item.</div>';
   var me0 = state.me;
+  var LINKI = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg>';
+  var PRINTI = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>';
   var groups = (state.families || []).map(function (f) {
     var ppl = f.members.filter(function (n) { return n !== me0; });
-    return '<div class="grp"><b>' + esc(f.name) + '</b><div class="small muted">' + (ppl.length ? ppl.map(esc).join(', ') : 'Just you so far') + '</div><button type="button" class="btn" style="align-self:flex-start;margin-top:6px" data-a="invite" data-v="' + esc(f.id) + '">Invite</button></div>';
+    var who = ppl.length ? ppl.length + (ppl.length === 1 ? ' person' : ' people') + ' · ' + ppl.slice(0, 3).map(esc).join(', ') + (ppl.length > 3 ? ' +' + (ppl.length - 3) : '') : 'Just you so far';
+    return '<div class="srow"><div class="stext"><div class="sname">' + esc(f.name) + '</div><div class="small muted">' + who + '</div></div>' +
+      '<button type="button" class="btn" data-a="invite" data-v="' + esc(f.id) + '" aria-label="Invite to ' + esc(f.name) + '">Invite</button></div>';
   }).join('');
-  var side = '<div class="banner">' + ICON.eyeoff + '<div>Surprise protected. You never see claims or comments on your items.</div></div>' +
+  var canPrint = mine.length && !devInfo().standalone;
+  var outside = '<div class="panel spanel"><h2>Outside your groups</h2>' +
+    '<button type="button" class="slink" data-a="shareList">' + LINKI + '<span class="stext">' + (ui.copied === 'list' ? 'Link copied' : state.publicOn ? 'Share public link' : 'Create public link') +
+      '<span class="small muted" style="display:block">' + (state.publicOn ? 'View only. Never shows who claimed.' : 'For people outside your groups. No sign-in needed.') + '</span></span></button>' +
+    (state.publicOn ? '<button type="button" class="slink" data-a="publicToggle"><span class="stext" style="color:var(--accent-text)">Turn off public link</span></button>' : '') +
+    (canPrint ? '<button type="button" class="slink" data-a="print">' + PRINTI + '<span class="stext">Print or save as PDF</span></button>' : '') + '</div>';
+  var side = '<div class="banner nb">' + ICON.eyeoff + '<div><b>Surprise protected.</b> You never see claims or comments on your items.</div></div>' +
     '<button type="button" class="btn primary block" data-a="new">' + ICON.plus + 'Add item</button>' +
-    '<div class="panel" style="gap:10px"><h2 style="font-size:16px">Who can see your list</h2>' + groups +
-      (state.publicOn ? '<div class="grp"><b>Anyone with your link</b><div class="small muted">View only. They see what is claimed, never by whom.</div></div>' : '') +
-      '<button type="button" class="btn block" data-a="shareList">' + (ui.copied === 'list' ? 'Link copied' : state.publicOn ? 'Share link' : 'Create public link') + '</button>' +
-      (state.publicOn ? '<button type="button" class="btn quiet block" style="color:var(--accent-text)" data-a="publicToggle">Turn off public link</button>'
-        : '<div class="small muted">A link for people outside your groups. No sign-in needed.</div>') +
-      (mine.length && !devInfo().standalone ? '<button type="button" class="btn quiet block" style="color:var(--accent-text)" data-a="print">Print or save as PDF</button>' : '') + '</div>';
+    '<div class="panel spanel"><h2>Shared with</h2>' + groups + '</div>' + outside;
   return '<main class="content">' + topbar('My list') + errBanner() +
     '<div class="split-body"><div class="side" style="display:flex;flex-direction:column;gap:12px">' + side + '</div>' +
     '<section style="display:flex;flex-direction:column;gap:12px;min-width:0">' + (mine.length > 1 ? sortCtl() : '') +
