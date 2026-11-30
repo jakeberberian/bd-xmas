@@ -166,6 +166,10 @@ body.is-dragging { user-select: none; -webkit-user-select: none; }
 .seg4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .seg4 button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 13px; font-weight: 500; line-height: 1.15; }
 .seg4 button[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--tint); font-weight: 600; }
+.obud { display: flex; flex-direction: column; gap: 6px; }
+.obud .rw2 { display: flex; justify-content: space-between; align-items: baseline; }
+.obud .rw2 b { font-size: 15px; }
+.obud .rw2 span { font-family: var(--display); font-size: 20px; font-weight: 700; color: var(--accent-text); }
 .bgt { display: flex; align-items: center; gap: 8px; }
 .bl { font-size: 17px; font-weight: 700; color: var(--accent-text); font-variant-numeric: tabular-nums; }
 .bl.over { color: var(--danger); }
@@ -890,7 +894,9 @@ function viewShop() {
     '<div class="stat"><b>' + fmt$(planned) + '</b><span>Still to spend</span></div>' +
     (left !== null ? '<div class="stat' + (left < 0 ? ' over' : '') + '"><b>' + (left < 0 ? '-' + fmt$(-left) : fmt$(left)) + '</b><span>' + (left < 0 ? 'Over budget' : 'Budget left') + '</span></div>'
       : '<div class="stat"><b>' + fmt$(total) + '</b><span>Total</span></div>') + '</div>' +
-    (anyB && overall ? '<div class="bar' + (spentB > overall ? ' over' : '') + '" role="img" aria-label="' + Math.round(spentB / overall * 100) + ' percent of budget"><div style="width:' + Math.min(100, spentB / overall * 100) + '%"></div></div>' : '') +
+    '<div class="obud"><div class="rw2"><b>Overall budget</b><span>' + (anyB ? fmt$(overall) : 'Not set') + '</span></div>' +
+    (anyB && overall ? '<div class="bar' + (spentB > overall ? ' over' : '') + '" role="img" aria-label="' + Math.round(spentB / overall * 100) + ' percent of overall budget"><div style="width:' + Math.min(100, spentB / overall * 100) + '%"></div></div>' : '') +
+    '<div class="small muted">' + (anyB ? fmt$(spentB) + ' spent so far. This adds up everyone\'s budget below.' : 'Set a budget for anyone below and it adds up here.') + '</div></div>' +
     '<div class="small muted">Your amounts and statuses are private.</div></div>';
   var sections = state.people.filter(function (p) { return p.name !== state.me; }).map(function (p) {
     var list = byOwner[p.name] || [], xl = exBy[p.name] || [], sum = 0;
