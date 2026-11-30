@@ -96,6 +96,16 @@ create table shop_done (
   for_person text not null references people(name) on update cascade on delete cascade,
   primary key (person, for_person)
 );
+create table shop_extras (
+  id uuid primary key default gen_random_uuid(),
+  person text not null references people(name) on update cascade on delete cascade,
+  for_person text not null references people(name) on update cascade on delete cascade,
+  name text not null,
+  status text not null default 'planned' check (status in ('planned','bought','received','wrapped')),
+  spent numeric(10,2),
+  created_at timestamptz not null default now()
+);
+create index shop_extras_person_idx on shop_extras(person);
 create table settings (key text primary key, value text not null default '');
 
 create index items_owner_idx on items(owner);
@@ -114,6 +124,7 @@ alter table families enable row level security;
 alter table memberships enable row level security;
 alter table budgets enable row level security;
 alter table shop_done enable row level security;
+alter table shop_extras enable row level security;
 alter table settings enable row level security;
 
 -- Let the server (secret key, role service_role) use the tables.

@@ -39,6 +39,13 @@ function fakeDb() {
     listShopDone: async (person) => (t.shopDone || []).filter((d) => d.person === person).map((d) => ({ for_person: d.for_person })),
     setShopDone: async (person, for_person) => { t.shopDone = (t.shopDone || []).filter((d) => !(d.person === person && d.for_person === for_person)); t.shopDone.push({ person, for_person }); },
     clearShopDone: async (person, for_person) => { t.shopDone = (t.shopDone || []).filter((d) => !(d.person === person && d.for_person === for_person)); },
+    listExtras: async (person) => (t.extras || []).filter((e) => e.person === person).map((e) => ({ id: e.id, for_person: e.for_person, name: e.name, status: e.status, spent: e.spent })),
+    getExtra: async (id) => (t.extras || []).find((e) => e.id === id) || null,
+    listAllExtras: async () => (t.extras || []).map((e) => ({ id: e.id, person: e.person, for_person: e.for_person, name: e.name })),
+    countExtras: async (person) => (t.extras || []).filter((e) => e.person === person).length,
+    insertExtra: async (row) => { const r = Object.assign({ id: crypto.randomUUID(), status: 'planned', spent: null }, row); (t.extras = t.extras || []).push(r); return r; },
+    updateExtra: async (id, patch) => { Object.assign(t.extras.find((e) => e.id === id), patch); },
+    deleteExtra: async (id) => { t.extras = (t.extras || []).filter((e) => e.id !== id); },
     listFamilies: async () => t.families.slice(),
     getFamilyByCode: async (c) => t.families.find((f) => f.code === c) || null,
     insertFamily: async (row) => { const r = Object.assign({ id: crypto.randomUUID(), shop_by: '', created_at: now() }, row); t.families.push(r); return r; },
@@ -658,6 +665,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check((await kat2.raw({ action: 'bootstrap' })).body.items.every((i) => i.covered === undefined), 'the owner never sees cover info');
   await jake.raw({ action: 'setCovered', itemId: grp.id, on: false });
   check((await mom2.raw({ action: 'claim', itemId: grp.id })).status === 200, 'joining works again once it is uncovered');
+
+  // ---- gifts I buy on my own
+  const jx = makeBrowser(); await sleep(30); await login(jx, 'Jake', '1111');
+  check((await jx.raw({ action: 'addExtra', forPerson: 'Jake', name: 'x' })).status === 400, 'cannot add an own gift for yourself');
+  check((await jx.raw({ action: 'addExtra', forPerson: 'Mom', name: '  ' })).status === 400, 'own gift needs a name');
+  check((await jx.raw({ action: 'addExtra', forPerson: 'Mom', name: 'Luggage' })).status === 200, 'own gift added');
+  const exRow = t.extras.find((e) => e.name === 'Luggage');
+  check(exRow && exRow.person === 'Jake' && exRow.for_person === 'Mom', 'own gift stored for the right people');
+  check((await jx.raw({ action: 'setExtra', id: exRow.id, status: 'wrapped', spent: '120' })).status === 200 && exRow.status === 'wrapped' && exRow.spent === 120, 'own gift status and amount saved');
+  check((await jx.raw({ action: 'setExtra', id: exRow.id, status: 'given' })).status === 400, 'old given status rejected for own gifts');
+  const momX = makeBrowser(); await sleep(30); await login(momX, 'Mom', '3333');
+  check(JSON.stringify((await momX.raw({ action: 'bootstrap' })).body).indexOf('Luggage') === -1, 'the recipient never sees an own gift');
+  const katEx = ((await kat2.raw({ action: 'bootstrap' })).body.extrasFor || []).find((e) => e.name === 'Luggage');
+  check(katEx && katEx.forPerson === 'Mom' && katEx.by === 'Jake' && katEx.status === undefined && katEx.spent === undefined, 'everyone else sees who is getting it, never the status or amount');
+  check(((await jx.raw({ action: 'bootstrap' })).body.extrasFor || []).some((e) => e.name === 'Luggage' && e.by === 'You'), 'the shopper sees their own as You');
+  check((await momX.raw({ action: 'setExtra', id: exRow.id, status: 'planned' })).status === 400, 'only the shopper can change their own gift');
+  check((await jx.raw({ action: 'removeExtra', id: exRow.id })).status === 200 && !t.extras.some((e) => e.id === exRow.id), 'own gift removed');
 
   // sign out
   await jake.gt.act('switch'); check(jake.gt.state().me === null && jake.gt.ui.view === 'signin', 'sign out returns to sign-in');
