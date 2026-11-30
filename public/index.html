@@ -405,10 +405,11 @@ function rememberGroup(code, name) {
 }
 function forgetGroup(code) { try { localStorage.setItem('bdx_codes', JSON.stringify(savedGroups().filter(function (g) { return g.code !== code; }))); } catch (e) {} }
 function parseCode(t) {
-  var u = String(t || '').toUpperCase(), m = u.match(/XMAS[\s\-_:]*([A-Z0-9]{6})/);
+  var u = String(t || '').toUpperCase(), m = u.match(/XMAS[\s\-_:]*([A-Z0-9]{6,12})/);
   if (m) return 'XMAS-' + m[1];
   var c = u.replace(/[^A-Z0-9]/g, '');
-  return c.length === 6 ? 'XMAS-' + c : '';
+  if (c.indexOf('XMAS') === 0) c = c.slice(4);
+  return c.length >= 6 && c.length <= 12 ? 'XMAS-' + c : '';
 }
 function saveDraft(t) { try { if (t) localStorage.setItem('bdx_draft', t); else localStorage.removeItem('bdx_draft'); } catch (e) {} }
 function loadDraft() { try { return localStorage.getItem('bdx_draft') || ''; } catch (e) { return ''; } }
@@ -1730,15 +1731,19 @@ function tipShow(t, e) {
 }
 appEl.addEventListener('mousemove', function (e) { var t = e.target.closest ? e.target.closest('[data-tip]') : null; if (t) tipShow(t, e); else if (tipEl) tipEl.style.display = 'none'; });
 appEl.addEventListener('mouseleave', function () { if (tipEl) tipEl.style.display = 'none'; });
-// A full group code (XMAS- plus 6 letters/numbers) looks the group up on its own.
+// Group code box: remembers what you typed.
 appEl.addEventListener('input', function (e) {
   if (!e.target || e.target.id !== 'code') return;
   saveDraft(e.target.value);
-  if (busy) return;
-  var pc = parseCode(e.target.value);
-  // Pasted a whole invite message: pull the code out and go.
-  if (pc && e.target.value.length > 12) e.target.value = pc;
-  if (pc && String(e.target.value).replace(/[^A-Za-z0-9]/g, '').replace(/^xmas/i, '').length === 6) act('codeGo').catch(console.error);
+});
+// Codes can be 6 or 8 characters, so typing never submits on its own. Pasting an invite does.
+appEl.addEventListener('paste', function (e) {
+  if (!e.target || e.target.id !== 'code') return;
+  var el = e.target;
+  setTimeout(function () {
+    var pc = parseCode(el.value);
+    if (pc && !busy) { el.value = pc; saveDraft(pc); act('codeGo').catch(console.error); }
+  }, 0);
 });
 appEl.addEventListener('change', function (e) {
   var id = e.target && e.target.getAttribute && e.target.getAttribute('data-spent');
