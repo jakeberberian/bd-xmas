@@ -645,6 +645,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(/<table class="tbl"/.test(jake2.appEl.innerHTML) && !/<polyline/.test(jake2.appEl.innerHTML), 'every chart has a table view');
   check(!/Kat|Mom|Lisa|Quilt/.test(jake2.appEl.innerHTML.replace(/Mom/g, '')), 'insights carry no names or item names');
 
+  // ---- covering a whole group gift
+  const grp = t.items.find((i) => i.owner === 'Kat' && !i.removed); grp.mode = 'group';
+  const mom2 = makeBrowser(); await sleep(30); await login(mom2, 'Mom', '3333');
+  t.claims = t.claims.filter((c) => !(c.item_id === grp.id));
+  await jake.raw({ action: 'claim', itemId: grp.id });
+  check((await mom2.raw({ action: 'setCovered', itemId: grp.id, on: true })).status === 400, 'only someone in on the gift can cover it');
+  check((await jake.raw({ action: 'setCovered', itemId: grp.id, on: true })).status === 200, 'covering a group gift works');
+  const momSees = (await mom2.raw({ action: 'bootstrap' })).body.items.find((i) => i.id === grp.id);
+  check(momSees && momSees.covered === 'Jake', 'others see who has it covered');
+  check((await mom2.raw({ action: 'claim', itemId: grp.id })).status === 409, 'no one can join a gift that is covered');
+  check((await kat2.raw({ action: 'bootstrap' })).body.items.every((i) => i.covered === undefined), 'the owner never sees cover info');
+  await jake.raw({ action: 'setCovered', itemId: grp.id, on: false });
+  check((await mom2.raw({ action: 'claim', itemId: grp.id })).status === 200, 'joining works again once it is uncovered');
+
   // sign out
   await jake.gt.act('switch'); check(jake.gt.state().me === null && jake.gt.ui.view === 'signin', 'sign out returns to sign-in');
   check((await jake.raw({ action: 'bootstrap' })).status === 401, 'session cookie cleared on sign out');

@@ -169,6 +169,15 @@ body.is-dragging { user-select: none; -webkit-user-select: none; }
 .inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .inline-form .input { flex: 1; min-width: 120px; }
 .amt-row { display: flex; align-items: center; gap: 8px; }
+.pay-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.money { display: flex; align-items: center; gap: 4px; width: 132px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--muted, #6b6b66); }
+.money:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--tint); }
+.money input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 16px; color: var(--ink); text-align: right; padding: 0; min-height: 40px; }
+.cover { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; background: transparent; font-size: 14px; font-weight: 600; }
+.cover small { display: block; font-weight: 400; color: var(--muted, #6b6b66); font-size: 12px; margin-top: 2px; }
+.cover .cbox { flex: none; width: 20px; height: 20px; margin-top: 1px; border: 1.5px solid var(--line); border-radius: 5px; display: grid; place-items: center; }
+.cover[aria-pressed="true"] { border-style: solid; border-color: var(--accent); background: var(--tint); }
+.cover[aria-pressed="true"] .cbox { background: var(--accent); border-color: var(--accent); color: #fff; }
 .amt-row .input { width: 120px; min-height: 44px; padding: 8px 10px; font-size: 15px; }
 .person-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 6px; background: var(--chip); font-size: 12px; font-weight: 600; }
@@ -313,7 +322,7 @@ article.card.taken .title { opacity: .7; }
   .split-body .side { position: sticky; top: 76px; }
   .split-body .chips { flex-direction: column; overflow: visible; position: sticky; top: 76px; }
   .split-body .chip { width: 100%; text-align: left; border-radius: 8px; }
-  .cards.wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .cards.wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
   .menu { right: 0; }
   .names { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .btn:hover, .chip:hover, .name-btn:hover, .react:hover { filter: brightness(0.97); }
@@ -394,6 +403,7 @@ function initial(n) { return esc(String(n).charAt(0).toUpperCase()); }
 function canClaim(it) {
   var me = state.me;
   if (it.owner === me || it.removed || it.claims.indexOf(me) > -1) return false;
+  if (it.covered) return false;
   return it.mode === 'one' ? (it.claims.length + (it.others || 0)) === 0 : true;
 }
 function giftBox(st) {
@@ -651,11 +661,13 @@ function statusHTML(it) {
            '<div class="also">Your plan to get this is cancelled.</div>';
   }
   if (mine) {
-    var label = it.mode === 'group' ? "You're in" : it.mode === 'several' ? "You're getting one" : "You're getting this";
+    var label = (state.shop.claims[it.id] || {}).covered ? "You're covering this" : it.mode === 'group' ? "You're in" : it.mode === 'several' ? "You're getting one" : "You're getting this";
     main = '<span><span class="pill mine">' + ICON.check + label + '</span> <button type="button" class="btn quiet" data-a="unclaim" data-v="' + it.id + '">Undo</button></span>';
   } else if (canClaim(it)) {
     var cl = it.mode === 'group' ? ((others.length || anon) ? 'Join in' : "I'm in on this") : it.mode === 'several' ? "I'll get one" : "I'm getting this";
     main = '<button type="button" class="btn" data-a="claim" data-v="' + it.id + '">' + cl + '</button>';
+  } else if (it.covered) {
+    main = '<span class="pill">' + ICON.user + (it.covered === 'Someone from another group' ? 'Someone from another group has this covered' : esc(it.covered) + ' has this covered') + '</span>';
   } else {
     main = '<span class="pill">' + ICON.user + (others.length ? esc(others[0]) + "'s getting this" : 'Someone from another group is getting this') + '</span>';
   }
@@ -758,12 +770,14 @@ function viewShop() {
       var cs = stOf(c);
       var seg = STATUS.map(function (s) { return '<button type="button" data-a="status" data-v="' + it.id + '|' + s.id + '" aria-pressed="' + (cs === s.id) + '"' + (s.id === 'wrapped' ? ' class="wr' + (ui.pop === it.id ? ' pop' : '') + '"' : '') + '>' + s.icon + s.label + (s.id === 'wrapped' && ui.pop === it.id ? sparkles() : '') + '</button>'; }).join('');
       var est = estimate(it);
-      var lbl = it.mode === 'group' ? 'Your share' : 'You paid';
-      return '<article class="card">' + '<button type="button" class="title" data-a="open" data-v="' + it.id + '">' + esc(it.name) + '</button>' +
-        (it.price ? '<div class="price">List price: ' + esc(it.price) + '</div>' : '') +
+      var cov = !!c.covered;
+      var lbl = it.mode === 'group' && !cov ? 'Your share' : 'You paid';
+      return '<article class="card' + (cs === 'wrapped' ? ' wrapped' : '') + '"><button type="button" class="title" data-a="open" data-v="' + it.id + '">' + esc(it.name) + '</button>' +
+        (it.price || it.mode !== 'one' ? '<div class="small muted">' + (it.price ? 'List price ' + esc(it.price) : '') + (it.price && it.mode !== 'one' ? ' · ' : '') + (it.mode === 'group' ? 'Group gift' : it.mode === 'several' ? 'Several can get one' : '') + '</div>' : '') +
         '<div class="seg4" role="group" aria-label="Status of ' + esc(it.name) + '">' + seg + '</div>' +
-        '<div class="amt-row"><label for="sp-' + it.id + '" class="small muted">' + lbl + '</label>' +
-        '<input id="sp-' + it.id + '" class="input" type="text" inputmode="decimal" data-spent="' + it.id + '" placeholder="' + (est ? 'about ' + est : 'amount') + '" value="' + ((c.spent !== null && c.spent !== undefined) ? esc(c.spent) : '') + '"></div></article>';
+        '<div class="pay-row"><label for="sp-' + it.id + '" class="muted">' + lbl + '</label>' +
+        '<div class="money"><span aria-hidden="true">$</span><input id="sp-' + it.id + '" type="text" inputmode="decimal" data-spent="' + it.id + '" placeholder="' + (est ? est : '0') + '" value="' + ((c.spent !== null && c.spent !== undefined) ? esc(c.spent) : '') + '"></div></div>' +
+        (it.mode === 'group' ? '<button type="button" class="cover" data-a="covered" data-v="' + it.id + '" aria-pressed="' + cov + '"><span class="cbox">' + (cov ? ICON.check : '') + '</span><span>I\'m covering the whole gift<small>' + (cov ? 'Others can see no one else needs to join in.' : 'Tick this if you bought it all, so no one else joins in.') + '</small></span></button>' : '') + '</article>';
     }).join('');
     return head + '<div class="cards wide">' + cards + '</div>';
   }).join('');
@@ -1331,6 +1345,7 @@ async function act(a, v) {
       if (await mut('setStatus', { itemId: sp[0], status: sp[1] }) && sp[1] === 'wrapped' && was !== 'wrapped') { ui.pop = sp[0]; later(function () { ui.pop = null; }, 1500); }
       render(); break;
     }
+    case 'covered': await mut('setCovered', { itemId: v, on: !(state.shop.claims[v] || {}).covered }); render(); break;
     case 'doneOn': if (await mut('setDone', { forPerson: v, done: true })) { ui.celebrate = v; ui.openDone[v] = false; later(function () { ui.celebrate = null; }, 1800); } render(); break;
     case 'doneOff': await mut('setDone', { forPerson: v, done: false }); render(); break;
     case 'showDone': ui.openDone[v] = !ui.openDone[v]; render(); break;

@@ -34,6 +34,7 @@ create table claims (
   person text not null references people(name) on update cascade on delete cascade,
   status text not null default 'planned' check (status in ('planned','bought','received','wrapped','given')),
   spent numeric(10,2),
+  covered boolean not null default false,
   created_at timestamptz not null default now(),
   primary key (item_id, person)
 );
