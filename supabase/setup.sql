@@ -3,7 +3,8 @@
 -- Safe to run once on a fresh project.
 
 create table people (
-  name text primary key,
+  name text primary key,   -- internal handle, unique. Never shown.
+  label text,              -- the name people see; may repeat.
   pin_hash text,
   fails int not null default 0,
   locked_until timestamptz,
@@ -212,6 +213,7 @@ create table if not exists notifications (
   item_id uuid references items(id) on delete cascade,
   comment_id uuid references comments(id) on delete cascade,
   read_at timestamptz,
+  answered_at timestamptz,
   created_at timestamptz not null default now()
 );
 create index if not exists notifications_person_idx on notifications(person, created_at desc);
