@@ -302,7 +302,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // ---- countdown
   const todayD = new Date(); const toXmas = Math.round((new Date(2026, 11, 25) - new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate())) / 86400000);
   await jake.gt.act('tab', 'lists');
-  if (toXmas > 1) { const dm = jake.appEl.innerHTML.match(/id="cd-d">(\d+)</); check(dm && [toXmas - 1, toXmas].indexOf(Number(dm[1])) > -1 && /id="cd-h"/.test(jake.appEl.innerHTML) && /id="cd-s"/.test(jake.appEl.innerHTML), 'countdown shows days, hours, minutes and seconds to Christmas'); }
+  if (toXmas > 1) { const dm = jake.appEl.innerHTML.match(/id="hc-d">(\d+)</); check(dm && [toXmas - 1, toXmas].indexOf(Number(dm[1])) > -1 && /id="hc-h"/.test(jake.appEl.innerHTML) && /id="hc-s"/.test(jake.appEl.innerHTML), 'countdown shows days, hours, minutes and seconds to Christmas'); }
   else if (toXmas === 0) check(/Merry Christmas/.test(jake.appEl.innerHTML), 'countdown says Merry Christmas on the day');
 
   // ---- admin: only Jake

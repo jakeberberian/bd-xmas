@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Christmas Gift Lists</title>
 <meta name="description" content="Share Christmas gift lists with your family and friends, and claim gifts without doubling up.">
-<meta name="theme-color" content="#1F4A38" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1A3A2E" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1A3A2E">
+<script>try{if(localStorage.getItem("bdx_theme")!=="light")document.documentElement.setAttribute("data-theme","dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -59,7 +59,8 @@
   --danger: #F09AA3; --danger-tint: #36202A; --band: #1A3A2E; --berry: #B5505C; color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+html { background: var(--bg); }
+html, body { margin: 0; min-height: 100%; color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--accent-text); }
@@ -213,6 +214,17 @@ body.is-dragging { user-select: none; -webkit-user-select: none; }
 .hdr.big { padding: 56px 16px 52px; }
 @media (max-width: 420px) { .hdr .topbar h1 { font-size: 26px; white-space: nowrap; } }
 .brand-theme { position: absolute; top: 10px; right: 16px; z-index: 2; }
+.trk { display: flex; align-items: center; gap: 12px; }
+.trk .tree { width: 84px; height: 100px; flex: none; color: var(--muted); }
+.trk b { font-size: 16px; }
+.tree .tk.on { transform-box: fill-box; transform-origin: center; animation: tkpop .5s ease-out both; }
+.tree.done .tstar { animation: tkpop .6s ease-out both; transform-box: fill-box; transform-origin: center; }
+@keyframes tkpop { 0% { transform: scale(.4); } 60% { transform: scale(1.4); } 100% { transform: scale(1); } }
+.shop-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.shop-body { display: flex; flex-direction: column; gap: 14px; }
+@media (prefers-reduced-motion: reduce) { .tree .tk.on, .tree.done .tstar { animation: none; } }
+.hdr-cd { position: relative; z-index: 1; margin-top: 4px; font-size: 13px; color: rgba(255,255,255,.85); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.hdr-cd b { font-weight: 700; color: #f0dca5; }
 .hdr .theme-btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.32); color: #fff; }
 .hdr.sub { padding: 8px 16px 54px; align-items: flex-start; margin-bottom: 14px; }
 .hdr.sub .back { color: #fff; opacity: .92; min-height: 40px; position: relative; z-index: 1; }
@@ -225,8 +237,7 @@ body.is-dragging { user-select: none; -webkit-user-select: none; }
 article.card { position: relative; }
 article.card .gb { position: absolute; top: 10px; right: 12px; width: 30px; height: 30px; pointer-events: none; }
 article.card .gb.av { color: var(--muted, #8a8a85); }
-article.card .gb.ot { color: var(--berry); }
-article.card .gb.me { color: var(--accent); }
+article.card .gb.ot, article.card .gb.me { color: var(--berry); }
 article.card .title { padding-right: 46px; }
 .thead .title { padding-right: 0; text-align: left; }
 .seg4 button { position: relative; }
@@ -238,6 +249,12 @@ article.card .title { padding-right: 46px; }
 .seg4 .spk { top: 18px; left: 50%; right: auto; margin-left: -15px; }
 .tipcard { display: flex; flex-direction: column; gap: 10px; background: var(--tint); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
 .tipsteps { margin: 8px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+.tipbub { position: fixed; z-index: 60; left: 14px; right: 14px; max-width: 340px; margin: 0 auto; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 12px; box-shadow: 0 8px 28px rgba(0,0,0,.35); }
+.tipbub::after { content: ''; position: absolute; width: 16px; height: 16px; background: inherit; border: 1px solid var(--line); transform: rotate(45deg); }
+.tipbub.top { top: calc(env(safe-area-inset-top, 0px) + 14px); margin-right: 14px; }
+.tipbub.top::after { top: -9px; right: 22px; border-right: 0; border-bottom: 0; }
+.tipbub.bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+.tipbub.bottom::after { bottom: -9px; left: calc(50% - 8px); border-left: 0; border-top: 0; }
 .tipbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .pprog { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .pprog div { height: 100%; background: var(--accent); border-radius: 3px; transition: width .4s; }
@@ -248,6 +265,13 @@ article.card .title { padding-right: 46px; }
 .alldone.pop .ck { animation: popck .7s cubic-bezier(.3, 1.6, .5, 1); }
 .nudge { color: var(--accent-text); font-weight: 600; }
 .gb.pop { animation: wob .9s ease; }
+.gb.shutting { animation: gbcol .8s ease-out both; }
+.gb.shutting .lidg { transform-box: view-box; transform-origin: 5px 13px; animation: lidshut .7s cubic-bezier(.3,1.7,.5,1) both; }
+.gb.shutting .fillin { animation: fillin .4s ease-out .25s both; }
+.gb.shutting .ribin { animation: fillin .3s ease-out .4s both; }
+@keyframes gbcol { from { color: var(--muted, #8a8a85); } to { color: var(--berry); } }
+@keyframes lidshut { from { transform: rotate(-16deg) translateY(-2px); } to { transform: none; } }
+@keyframes fillin { from { fill-opacity: 0; } to { fill-opacity: 1; } }
 .spk { position: absolute; width: 30px; height: 30px; pointer-events: none; top: 10px; right: 12px; }
 .alldone .spk { top: 50%; left: 29px; right: auto; margin-top: -15px; }
 .spk i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #e0b24a; animation: spark .9s ease-out forwards; }
@@ -266,7 +290,7 @@ article.card .title { padding-right: 46px; }
 .hdr .orn { transform-box: view-box; animation: sway 5s ease-in-out infinite; }
 .hdr .o1 { transform-origin: 18px 0; } .hdr .o2 { transform-origin: 60px 0; animation-delay: -2s; } .hdr .o3 { transform-origin: 100px 0; animation-delay: -3.4s; }
 @media (max-width: 560px) { .hdr .orns { display: none; } }
-@media (prefers-reduced-motion: reduce) { .gb.pop, .alldone.pop .ck, .spk i, .hdr .orn, .hdr .bulb { animation: none; } .spk { display: none; } }
+@media (prefers-reduced-motion: reduce) { .gb.pop, .gb.shutting, .gb.shutting .lidg, .gb.shutting .fillin, .gb.shutting .ribin, .alldone.pop .ck, .spk i, .hdr .orn, .hdr .bulb { animation: none; } .spk { display: none; } }
 .topbar .right { display: flex; align-items: center; gap: 8px; }
 .bell { position: relative; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
 .bell .dot { position: absolute; top: 5px; right: 5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
@@ -324,9 +348,18 @@ article.card.taken .title { opacity: .7; }
   .ps-dim { color: #555; }
   .ps-link { font-size: 9pt; color: #1F4A38; word-break: break-all; margin-top: 2pt; }
 }
+/* quiet winter backdrop in the margins on wide screens */
+.scene { display: none; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.scene svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 150px; fill: var(--accent); opacity: .5; }
+.scene .flakes i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .5; animation: snowfall linear infinite; }
+@keyframes snowfall { from { transform: translateY(0); } to { transform: translateY(105vh); } }
+@media (min-width: 1200px) { .scene { display: block; } }
+@media (prefers-reduced-motion: reduce) { .scene .flakes { display: none; } }
 /* desktop / laptop layout */
 @media (min-width: 900px) {
   #app { max-width: 1080px; }
+  .shop-body { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .shop-side { position: sticky; top: 76px; }
   .content { padding: 28px 36px 40px; gap: 18px; }
   /* Every page shares one column and one header band; only the form-like pages keep a readable line length. */
   .content.narrow > :not(.hdr) { max-width: 680px; width: 100%; margin-left: auto; margin-right: auto; }
@@ -342,6 +375,7 @@ article.card.taken .title { opacity: .7; }
   .names { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .btn:hover, .chip:hover, .name-btn:hover, .react:hover { filter: brightness(0.97); }
 }
+@media (min-width: 1360px) { #app { max-width: 1240px; } }
 </style>
 </head>
 <body>
@@ -370,6 +404,14 @@ function rememberGroup(code, name) {
   } catch (e) {}
 }
 function forgetGroup(code) { try { localStorage.setItem('bdx_codes', JSON.stringify(savedGroups().filter(function (g) { return g.code !== code; }))); } catch (e) {} }
+function parseCode(t) {
+  var u = String(t || '').toUpperCase(), m = u.match(/XMAS[\s\-_:]*([A-Z0-9]{6})/);
+  if (m) return 'XMAS-' + m[1];
+  var c = u.replace(/[^A-Z0-9]/g, '');
+  return c.length === 6 ? 'XMAS-' + c : '';
+}
+function saveDraft(t) { try { if (t) localStorage.setItem('bdx_draft', t); else localStorage.removeItem('bdx_draft'); } catch (e) {} }
+function loadDraft() { try { return localStorage.getItem('bdx_draft') || ''; } catch (e) { return ''; } }
 function storeCode(c) { try { if (c) localStorage.setItem('bdx_code', c); else localStorage.removeItem('bdx_code'); } catch (e) {} }
 var state = { extrasFor: [], publicOn: false, shareIds: {}, me: null, people: [], items: [], families: [], shop: { claims: {}, budgets: {} }, admin: false, superAdmin: false, inbox: [], unread: 0 };
 var busy = false;
@@ -421,12 +463,12 @@ function canClaim(it) {
   if (it.covered) return false;
   return it.mode === 'one' ? (it.claims.length + (it.others || 0)) === 0 : true;
 }
-function giftBox(st) {
+function giftBox(st, anim) {
   var f = st === 'av' ? 'none' : 'currentColor', rib = st === 'av' ? 'currentColor' : '#f6efe2';
   var lid = st === 'av' ? '<g transform="rotate(-10 14 9)"><rect x="3" y="7" width="22" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></g>'
-    : '<rect x="3" y="8" width="22" height="5" rx="1" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>';
-  var h = '<svg class="gb ' + (st === 'mp' || st === 'mc' ? 'me' : st) + '" viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="13" width="18" height="12" rx="1" fill="' + f + '" stroke="currentColor" stroke-width="1.5"/>' + lid;
-  if (st !== 'av') h += '<rect x="13" y="8" width="2" height="17" fill="' + rib + '"/>';
+    : '<g class="lidg"><rect' + (anim ? ' class="fillin"' : '') + ' x="3" y="8" width="22" height="5" rx="1" fill="currentColor" stroke="currentColor" stroke-width="1.5"/></g>';
+  var h = '<svg class="gb ' + (st === 'mp' || st === 'mc' ? 'me' : st) + (anim ? ' shutting' : '') + '" viewBox="0 0 28 28" aria-hidden="true"><rect' + (anim ? ' class="fillin"' : '') + ' x="5" y="13" width="18" height="12" rx="1" fill="' + f + '" stroke="currentColor" stroke-width="1.5"/>' + lid;
+  if (st !== 'av') h += '<rect' + (anim ? ' class="ribin"' : '') + ' x="13" y="8" width="2" height="17" fill="' + rib + '"/>';
   h += '<path d="M14 8c-3-5-8-3-5 0M14 8c3-5 8-3 5 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>';
   if (st === 'mc') h += '<circle cx="22" cy="22" r="6" fill="#fff" stroke="currentColor" stroke-width="1.5"/><path d="M19.2 22l2 2 3.6-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
   return h + '</svg>';
@@ -460,30 +502,27 @@ function cdParts() {
   var t = Math.floor(ms / 1000);
   return { d: Math.floor(t / 86400), h: Math.floor(t % 86400 / 3600), m: Math.floor(t % 3600 / 60), s: t % 60 };
 }
+function hdrCd() {
+  var p = cdParts();
+  if (!p) return daysUntil('2026-12-25') >= -1 ? '<div class="hdr-cd">Merry Christmas</div>' : '';
+  function z(n) { return n < 10 ? '0' + n : String(n); }
+  return '<div class="hdr-cd" role="timer" aria-label="Time until Christmas"><b id="hc-d">' + p.d + '</b>d <b id="hc-h">' + z(p.h) + '</b>h <b id="hc-m">' + z(p.m) + '</b>m <b id="hc-s">' + z(p.s) + '</b>s <span>until Christmas</span></div>';
+}
 function countdownHTML() {
-  var p = cdParts(), sub = '';
   var af0 = activeFam(), sb = af0 && af0.shopBy;
-  if (sb) {
-    var left = daysUntil(sb);
-    if (left > 0) sub = 'Shop by ' + shortDate(sb) + ' (' + left + (left === 1 ? ' day' : ' days') + ' left)';
-    else if (left === 0) sub = 'Shop-by day is today';
-  }
-  if (!p) {
-    if (daysUntil('2026-12-25') > 0 || daysUntil('2026-12-25') < -1) return '';
-    return '<div class="countdown done">Merry Christmas! 🎄</div>';
-  }
-  function cell(id, n, label) { return '<div class="cd-cell"><span class="cd-n" id="cd-' + id + '">' + (id === 'd' ? n : (n < 10 ? '0' + n : n)) + '</span><span class="cd-l">' + label + '</span></div>'; }
-  return '<div class="countdown" role="timer" aria-label="Time until Christmas"><div class="cd-row">' +
-    cell('d', p.d, p.d === 1 ? 'day' : 'days') + cell('h', p.h, 'hours') + cell('m', p.m, 'min') + cell('s', p.s, 'sec') +
-    '</div><div class="cd-foot">until Christmas' + (sub ? ' <span class="sub">· ' + esc(sub) + '</span>' : '') + '</div></div>';
+  if (!sb) return '';
+  var left = daysUntil(sb);
+  if (left < 0) return '';
+  return '<div class="small muted shopby">' + (left === 0 ? 'Shop-by day is today' : 'Shop by ' + shortDate(sb) + ' (' + left + (left === 1 ? ' day' : ' days') + ' left)') + '</div>';
 }
 // Ticks the numbers in place once a second, without redrawing the page.
+function z2(n) { return n < 10 ? '0' + n : String(n); }
 setInterval(function () {
   var p = cdParts(), el;
-  if (!p || !document.getElementById('cd-d')) return;
+  if (!p || !document.getElementById('hc-d')) return;
   [['d', p.d], ['h', p.h], ['m', p.m], ['s', p.s]].forEach(function (x) {
-    el = document.getElementById('cd-' + x[0]); if (!el) return;
-    var t = x[0] === 'd' ? String(x[1]) : (x[1] < 10 ? '0' + x[1] : String(x[1]));
+    el = document.getElementById('hc-' + x[0]); if (!el) return;
+    var t = x[0] === 'd' ? String(x[1]) : z2(x[1]);
     if (el.textContent !== t) el.textContent = t;
   });
 }, 1000);
@@ -508,20 +547,23 @@ function tipHTML() {
   var ios = /iPhone|iPad|iPod/i.test(ua);
   var shareIc = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M10 12V3M6.5 6.5L10 3l3.5 3.5M5 9H4v8h12V9h-1"/></svg>';
   var br = ui.tipBrowser || (/CriOS/i.test(ua) ? 'chrome' : 'safari');
-  var how, chips = '';
+  var how, chips = '', pos = 'top';
   if (ios) {
     chips = '<div class="chips" role="group" aria-label="Browser" style="margin:2px 0 0">' + [['safari', 'Safari'], ['chrome', 'Chrome']].map(function (b) {
       return '<button type="button" class="chip" data-a="tipBrowser" data-v="' + b[0] + '" aria-pressed="' + (br === b[0]) + '">' + b[1] + '</button>'; }).join('') + '</div>';
     how = br === 'chrome'
-      ? '<li>Tap the Share button ' + shareIc + ' at the top right, next to the address bar</li><li>Scroll down and choose <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li>'
-      : '<li>Tap the Share button ' + shareIc + ' in the bar at the bottom of Safari</li><li>Scroll down and choose <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li>';
+      ? '<li>Tap the Share button ' + shareIc + ' up here, next to the address bar</li><li>Scroll down and choose <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li>'
+      : '<li>Tap the Share button ' + shareIc + ' down here in the bottom bar</li><li>Scroll down and choose <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li>';
+    pos = br === 'chrome' ? 'top' : 'bottom';
   } else {
     how = ui.installEv ? '' : '<li>In Chrome, tap the <b>\u22ee</b> menu at the top right</li><li>Choose <b>Add to Home screen</b> (or <b>Install app</b>)</li><li>Tap <b>Add</b></li>';
   }
-  return '<div class="tipcard"><div class="tiptxt"><b>Keep this on your phone</b><div class="small muted">Add it to your home screen and it opens like an app, with no address to remember.</div>' + chips +
-    (how ? '<ol class="tipsteps">' + how + '</ol>' : '') + '</div><div class="tipbtns">' +
-    (!ios && ui.installEv ? '<button type="button" class="btn primary" data-a="installApp">Add to home screen</button>' : '') +
-    '<button type="button" class="btn quiet" data-a="tipHide">Not now</button></div></div>';
+  var bubble = '<div class="tipbub ' + pos + '" role="dialog" aria-label="How to add to Home Screen"><ol class="tipsteps" style="margin:0">' + how + '</ol><button type="button" class="btn primary" style="margin-top:10px;width:100%" data-a="tipShow">Got it</button></div>';
+  return '<div class="tipcard"><div class="tiptxt"><b>Keep this on your phone</b><div class="small muted">Add it to your home screen and it opens like an app, with no address to remember. You will sign in once more there, since it keeps its own login.</div>' + chips +
+    '</div><div class="tipbtns">' +
+    (!ios && ui.installEv ? '<button type="button" class="btn primary" data-a="installApp">Add to home screen</button>' : (how ? '<button type="button" class="btn primary" data-a="tipShow">Show me where</button>' : '')) +
+    '<button type="button" class="btn quiet" data-a="tipHide">Not now</button></div></div>' +
+    (ui.tipShow && how ? bubble : '');
 }
 try { window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ui.installEv = e; if (state.me && ui.view === 'lists') render(); }); } catch (e) {}
 function activeFam() {
@@ -544,16 +586,15 @@ function modeName(id) { for (var i = 0; i < MODES.length; i++) if (MODES[i].id =
 function errBanner() { return ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : ''; }
 function isDark() {
   var t = ''; try { t = localStorage.getItem('bdx_theme') || ''; } catch (e) {}
-  if (t) return t === 'dark';
-  try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; }
+  return t !== 'light';
 }
 function themeBtn() {
   return '<button type="button" class="bell theme-btn" data-a="theme" aria-label="' + (isDark() ? 'Switch to light mode' : 'Switch to dark mode') + '">' + ICON.moon + '</button>';
 }
-function themeLabel() { var t = ''; try { t = localStorage.getItem('bdx_theme') || ''; } catch (e) {} return t === 'light' ? 'Light' : t === 'dark' ? 'Dark' : 'Match my device'; }
+function themeLabel() { var t = ''; try { t = localStorage.getItem('bdx_theme') || ''; } catch (e) {} return t === 'light' ? 'Light' : 'Dark'; }
 function applyTheme() {
   var t = ''; try { t = localStorage.getItem('bdx_theme') || ''; } catch (e) {}
-  try { if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); } catch (e) {}
+  try { document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark'); } catch (e) {}
 }
 function topbar(title) {
   var me = state.me;
@@ -571,7 +612,7 @@ function topbar(title) {
   return '<header class="hdr"><div class="topbar"><h1>' + esc(title) + '</h1><div class="right">' +
     themeBtn() + '<button type="button" class="bell" data-a="inbox" aria-label="Inbox' + (un ? ', ' + un + ' unread' : '') + '">' + ICON.bell + (un ? '<span class="dot" aria-hidden="true">' + (un > 9 ? '9+' : un) + '</span>' : '') + '</button>' +
     '<button type="button" class="me-btn" data-a="menu" aria-haspopup="menu" aria-expanded="' + (ui.menu ? 'true' : 'false') + '">' + esc(me) +
-    '<span class="avatar on">' + initial(me) + '</span></button></div>' + menu + '</div>' + DECO + '</header>';
+    '<span class="avatar on">' + initial(me) + '</span></button></div>' + menu + '</div>' + hdrCd() + DECO + '</header>';
 }
 function subbar(a, v, backLabel, title) {
   return '<header class="hdr sub"><button type="button" class="back" data-a="' + a + '"' + (v ? ' data-v="' + v + '"' : '') + '>' + ICON.back + esc(backLabel) + '</button><h1>' + esc(title) + '</h1>' + DECO + '</header>';
@@ -594,6 +635,17 @@ function detailsHTML(it) {
     (it.notes ? '<div class="notes">' + esc(it.notes) + '</div>' : '') + linksHTML(it);
 }
 
+function sceneHTML() {
+  var t = '', i, x = 0, hs = [92, 124, 76, 110, 98, 130, 84, 118];
+  for (i = 0; x < 1700; i++) {
+    var h = hs[i % hs.length], w = h * .62, cx = x + w / 2, b = 150;
+    t += '<path d="M' + cx + ' ' + (b - h) + 'l' + (-w * .36) + ' ' + (h * .42) + 'h' + (w * .16) + 'l' + (-w * .3) + ' ' + (h * .3) + 'h' + (w * .2) + 'l' + (-w * .34) + ' ' + (h * .28) + 'h' + (w * 1.28) + 'l' + (-w * .34) + ' ' + (-h * .28) + 'h' + (w * .2) + 'l' + (-w * .3) + ' ' + (-h * .3) + 'h' + (w * .16) + 'z"/>';
+    x += w * .8 + 14 + (i % 3) * 8;
+  }
+  var f = '';
+  for (i = 0; i < 16; i++) f += '<i style="left:' + ((i * 61 + 7) % 100) + '%;animation-delay:-' + (i * 1.7) + 's;animation-duration:' + (11 + i % 5 * 2) + 's;width:' + (3 + i % 3) + 'px;height:' + (3 + i % 3) + 'px"></i>';
+  return '<div class="scene" aria-hidden="true"><svg viewBox="0 0 1700 150" preserveAspectRatio="xMidYMax slice">' + t + '</svg><div class="flakes">' + f + '</div></div>';
+}
 function garlandSVG() {
   var N = 15, sw = 110, g = '';
   for (var i = 0; i < N; i++) {
@@ -623,7 +675,8 @@ function viewCode() {
     '<p style="margin-top:0;margin-bottom:0;color:var(--muted)">Enter your group code and everyone in the group will appear. Don\'t have a code? Start a new group.</p>' +
     savedGroupsHTML() +
     '<div class="field"><label for="code">' + (savedGroups().length ? 'Or enter a different code' : 'Group code') + '</label>' +
-    '<input id="code" class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XMAS-ABC123" style="letter-spacing:.08em"></div>' +
+    '<input id="code" class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XMAS-ABC123" value="' + esc(loadDraft()) + '" style="letter-spacing:.08em">' +
+    '<div class="small muted">Tip: copy the whole invite message and paste it here. We find the code for you.</div></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
     '<div class="stack"><button type="button" class="btn primary block" data-a="codeGo">Find my name</button>' +
     '<div class="small muted" style="text-align:center">or</div>' +
@@ -724,7 +777,7 @@ function viewLists() {
   }).join('');
   var cards = items.map(function (it) {
     var gst = it.claims.indexOf(me) > -1 ? 'mc' : (it.claims.length || it.others) ? 'ot' : 'av';
-    return '<article class="card' + (it.claims.indexOf(me) > -1 ? ' mine' : '') + '">' + (it.removed ? '' : giftBox(gst)) + '<button type="button" class="title" data-a="open" data-v="' + it.id + '">' + esc(it.name) + '</button>' +
+    return '<article class="card' + (it.claims.indexOf(me) > -1 ? ' mine' : '') + '">' + (it.removed ? '' : giftBox(gst, ui.shut === it.id && gst === 'mc')) + '<button type="button" class="title" data-a="open" data-v="' + it.id + '">' + esc(it.name) + '</button>' +
       detailsHTML(it) + statusHTML(it) + '</article>';
   }).join('');
   if (!items.length) cards = '<div class="panel muted">' + esc(sel) + ' has not added anything yet.</div>';
@@ -766,6 +819,15 @@ function extraCard(x) {
     '<div class="seg4" role="group" aria-label="Status of ' + esc(x.name) + '">' + seg + '</div>' +
     '<div class="pay-row"><label for="xs-' + x.id + '" class="muted">You paid</label><div class="money"><span aria-hidden="true">$</span><input id="xs-' + x.id + '" type="text" inputmode="decimal" data-xspent="' + x.id + '" placeholder="0" value="' + ((x.spent !== null && x.spent !== undefined) ? esc(x.spent) : '') + '"></div></div></article>';
 }
+var TSLOTS = [[0, -52], [-6, -38], [6, -38], [-14, -27], [0, -29], [14, -27], [-20, -13], [-7, -15], [7, -15], [20, -13], [-12, -2], [12, -2]], TCOL = ['#c4545f', '#e8cf8a', '#8fc3a8', '#f0dca5'];
+function treeTracker(N, lit) {
+  var n = Math.min(12, N), l = N > 12 ? Math.round(lit / N * 12) : lit, g = '', i, done = N > 0 && lit >= N;
+  for (i = 0; i < n; i++) g += i < l
+    ? '<circle class="tk on" style="animation-delay:' + (i * .05) + 's" cx="' + TSLOTS[i][0] + '" cy="' + TSLOTS[i][1] + '" r="3.6" fill="' + TCOL[i % 4] + '"/>'
+    : '<circle cx="' + TSLOTS[i][0] + '" cy="' + TSLOTS[i][1] + '" r="3.4" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1"/>';
+  return '<svg class="tree' + (done ? ' done' : '') + '" viewBox="-44 -92 88 106" role="img" aria-label="' + lit + ' of ' + N + ' gifts wrapped"><path d="M0 -66l-18 24h9l-16 22h12l-18 24h62l-18 -24h12l-16 -22h9z" fill="#2f6b4f"/><path d="M0 -50l-12 16h24z" fill="#3f8a60" opacity=".5"/><rect x="-4" y="4" width="8" height="8" fill="#6b4a2f"/>' + g +
+    '<path class="tstar" d="M0 -80l3 7h7l-5.500 4.500 2 7.500-6.500 -4.500-6.500 4.500 2 -7.500-5.500 -4.500h7z" fill="' + (done ? '#d9b868' : 'none') + '" stroke="' + (done ? '#d9b868' : 'currentColor') + '" stroke-opacity="' + (done ? 1 : .45) + '" stroke-width="1"/></svg>';
+}
 function viewShop() {
   var cl = state.shop.claims, bud = state.shop.budgets, dn = state.shop.done || {};
   var mine = state.items.filter(function (i) { return cl[i.id]; });
@@ -781,9 +843,12 @@ function viewShop() {
     if (stOf(cl[it.id]) === 'planned') { planned += cost(it); toBuy++; } else paid += cost(it);
   });
   function allNames() { var o = {}; Object.keys(byOwner).forEach(function (n) { o[n] = 1; }); Object.keys(exBy).forEach(function (n) { o[n] = 1; }); return Object.keys(o); }
+  var nAll = 0, nWr = 0;
+  mine.forEach(function (it) { if (it.removed) return; nAll++; if (stOf(cl[it.id]) === 'wrapped') nWr++; });
+  extras.forEach(function (x) { nAll++; if (x.status === 'wrapped') nWr++; });
   var total = paid + planned, overall = bud[''];
   var left = overall !== undefined ? overall - total : null;
-  var summary = '<div class="panel"><h2>Your shopping</h2>' +
+  var summary = '<div class="panel"><h2>Your shopping</h2>' + (nAll ? '<div class="trk">' + treeTracker(nAll, nWr) + '<div><b>' + nWr + ' of ' + nAll + ' wrapped</b><div class="small muted">' + (nWr === nAll ? 'Every gift is wrapped' : 'Each wrapped gift lights an ornament') + '</div></div></div>' : '') +
     '<div class="small muted">' + (toBuy ? toBuy + (toBuy === 1 ? ' gift' : ' gifts') + ' still to buy' : (mine.length || extras.length ? 'Everything is bought. Nice.' : 'Nothing claimed yet')) + (allNames().length ? ' · ' + allNames().filter(function (n) { return dn[n]; }).length + ' of ' + allNames().length + ' people done' : '') + '</div>' +
     '<div class="stats"><div class="stat"><b>' + fmt$(paid) + '</b><span>Spent</span></div>' +
     '<div class="stat"><b>' + fmt$(planned) + '</b><span>Still to spend</span></div>' +
@@ -838,7 +903,7 @@ function viewShop() {
   }).join('');
   var addTop = ui.extra && !ui.extra.to ? extraForm('') : '<button type="button" class="btn" style="align-self:flex-start" data-a="xopen" data-v="">' + ICON.plus + ' Add a gift you\'re getting on your own</button>';
   if (!mine.length && !extras.length) sections = '<div class="panel muted">Claim a gift from someone\'s list, or add one of your own.</div>';
-  return '<main class="content">' + topbar('My shopping') + errBanner() + countdownHTML() + famChips() + summary + addTop + sections + '</main>' + nav('shop');
+  return '<main class="content">' + topbar('My shopping') + errBanner() + countdownHTML() + famChips() + '<div class="shop-body"><div class="shop-side">' + summary + '</div><div class="shop-main">' + addTop + sections + '</div></div></main>' + nav('shop');
 }
 
 function welcomeHTML(f) { return f && f.welcome ? '<div class="welcome">' + esc(f.welcome) + '<span class="by">Note for ' + esc(f.name) + '</span></div>' : ''; }
@@ -1103,7 +1168,7 @@ function viewMyList() {
   var me0 = state.me;
   var groups = (state.families || []).map(function (f) {
     var ppl = f.members.filter(function (n) { return n !== me0; });
-    return '<div class="grp"><b>' + esc(f.name) + '</b><div class="small muted">' + (ppl.length ? ppl.map(esc).join(', ') : 'Just you so far') + '</div></div>';
+    return '<div class="grp"><b>' + esc(f.name) + '</b><div class="small muted">' + (ppl.length ? ppl.map(esc).join(', ') : 'Just you so far') + '</div><button type="button" class="btn" style="align-self:flex-start;margin-top:6px" data-a="shareInvite" data-v="' + esc(f.id) + '">' + (ui.copied === 'inv' + f.id ? 'Invite copied' : 'Invite someone') + '</button></div>';
   }).join('');
   var side = '<div class="banner">' + ICON.eyeoff + '<div>Surprise protected. You never see claims or comments on your items.</div></div>' +
     '<button type="button" class="btn primary block" data-a="new">' + ICON.plus + 'Add item</button>' +
@@ -1342,7 +1407,7 @@ async function act(a, v) {
       if (it.owner === me) { act('edit', v); break; }
       openItemUI(v); go('detail'); break;
     case 'back': go('lists'); break;
-    case 'claim': await mut('claim', { itemId: v }); render(); break;
+    case 'claim': if (await mut('claim', { itemId: v })) { ui.shut = v; later(function () { ui.shut = null; }, 1800); } render(); break;
     case 'unclaim': await mut('unclaim', { itemId: v }); render(); break;
     case 'dismiss': await mut('dismiss', { itemId: v }); render(); break;
     case 'mode': await mut('setMode', { itemId: ui.itemId, mode: v }); render(); break;
@@ -1426,6 +1491,7 @@ async function act(a, v) {
     }
     case 'installApp': try { ui.installEv.prompt(); await ui.installEv.userChoice; } catch (e) {} ui.installEv = null; ui.tipHidden = true; try { localStorage.setItem('bdx_tip', '1'); } catch (e) {} render(); break;
     case 'tipBrowser': ui.tipBrowser = v; render(); break;
+    case 'tipShow': ui.tipShow = !ui.tipShow; render(); break;
     case 'tipHide': ui.tipHidden = true; try { localStorage.setItem('bdx_tip', '1'); } catch (e) {} render(); break;
     case 'admin': ui.menu = false; if (await mut('adminInfo')) go('admin'); else render(); break;
     case 'resetPin':
@@ -1446,11 +1512,16 @@ async function act(a, v) {
     case 'setRole': { var rr = String(v).split('|'); await mut('setRole', { familyId: rr[0], name: rr[1], role: rr[2] }); render(); break; }
     case 'families': ui.menu = false; ui.note = ''; go('families'); break;
     case 'fam': ui.family = v; try { localStorage.setItem('bdx_fam', v); } catch (e) {} ui.person = null; render(); break;
-    case 'copyInvite': {
+    case 'copyInvite':
+    case 'shareInvite': {
       var fm = null; (state.families || []).forEach(function (f) { if (f.id === v) fm = f; });
       if (!fm) break;
-      var msg = 'Join our Christmas gift lists: ' + (typeof location !== 'undefined' ? location.origin : '') + ' and use group code ' + fm.code;
-      try { await navigator.clipboard.writeText(msg); ui.note = 'Invite copied. Paste it into a text.'; } catch (e) { ui.note = msg; }
+      var origin = typeof location !== 'undefined' ? location.origin : '';
+      var link = origin + '/?code=' + encodeURIComponent(fm.code);
+      var msg = 'Join our Christmas gift lists! Open ' + link + ' or go to ' + origin + ' and enter group code ' + fm.code;
+      try { if (a === 'shareInvite' && navigator.share) { await navigator.share({ title: 'Christmas Gift Lists', text: msg }); break; } } catch (e) { if (e && e.name === 'AbortError') break; }
+      try { await navigator.clipboard.writeText(msg); ui.note = 'Invite copied. Paste it into a text.'; ui.copied = 'inv' + v; later(function () { ui.copied = null; if (ui.view === 'mylist') render(); }, 2500); }
+      catch (e) { ui.note = msg; }
       render(); break;
     }
     case 'joinFamily': {
@@ -1475,10 +1546,10 @@ async function act(a, v) {
     case 'useCode': ui.err = ''; try { applyData(await call('people', { code: v })); ui.selName = null; } catch (e) { ui.err = e.message; if (e.status === 404) forgetGroup(v); } render(); break;
     case 'forgetCode': forgetGroup(v); render(); break;
     case 'codeGo': {
-      var cv = val('code').trim();
+      var raw = val('code').trim(), cv = parseCode(raw) || raw;
       if (!cv) { ui.err = 'Type your group code first.'; render(); break; }
       ui.err = '';
-      try { applyData(await call('people', { code: cv })); ui.selName = null; } catch (e) { ui.err = e.message; }
+      try { applyData(await call('people', { code: cv })); ui.selName = null; saveDraft(''); } catch (e) { ui.err = e.message; saveDraft(raw); }
       render(); break;
     }
     case 'codeChange': ui.code = null; storeCode(null); ui.selName = null; ui.err = ''; ui.adding = false; ui.familyName = ''; render(); break;
@@ -1623,6 +1694,10 @@ async function refresh() {
 /* ---------- boot ---------- */
 async function boot() {
   try { ui.intent = location.pathname; } catch (e) {}
+  try {
+    var qc = new URLSearchParams(location.search).get('code');
+    if (qc) { var pq = parseCode(qc); if (pq) { saveDraft(pq); ui.code = null; } history.replaceState(null, '', location.pathname); }
+  } catch (e) {}
   try { applyData(await call('bootstrap', { open: true, dev: devInfo() })); await routeTo(location.pathname, 'replace'); return; }
   catch (e) {
     // Not signed in, but opened someone's shared link: show the public copy if they turned it on.
@@ -1630,6 +1705,7 @@ async function boot() {
     if (e.status === 401 && sg[0] === 'l' && sg[1]) {
       try { var pr0 = await call('publicList', { id: sg[1] }); ui.pub = pr0.publicList; ui.pubId = sg[1]; ui.view = 'public'; render(); return; } catch (e0) {}
     }
+    if (e.status === 401 && !ui.code && parseCode(loadDraft())) { try { applyData(await call('people', { code: parseCode(loadDraft()) })); saveDraft(''); } catch (e3) { ui.err = e3.message; } }
     if (e.status === 401) { if (ui.code) { try { applyData(await call('people', { code: ui.code })); } catch (e2) { if (e2.status === 404) { ui.code = null; storeCode(null); } ui.err = e2.message; } } }
     else ui.err = e.message;
     ui.view = 'signin';
@@ -1656,9 +1732,13 @@ appEl.addEventListener('mousemove', function (e) { var t = e.target.closest ? e.
 appEl.addEventListener('mouseleave', function () { if (tipEl) tipEl.style.display = 'none'; });
 // A full group code (XMAS- plus 6 letters/numbers) looks the group up on its own.
 appEl.addEventListener('input', function (e) {
-  if (!e.target || e.target.id !== 'code' || busy) return;
-  var c = String(e.target.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^XMAS/, '');
-  if (c.length === 6) act('codeGo').catch(console.error);
+  if (!e.target || e.target.id !== 'code') return;
+  saveDraft(e.target.value);
+  if (busy) return;
+  var pc = parseCode(e.target.value);
+  // Pasted a whole invite message: pull the code out and go.
+  if (pc && e.target.value.length > 12) e.target.value = pc;
+  if (pc && String(e.target.value).replace(/[^A-Za-z0-9]/g, '').replace(/^xmas/i, '').length === 6) act('codeGo').catch(console.error);
 });
 appEl.addEventListener('change', function (e) {
   var id = e.target && e.target.getAttribute && e.target.getAttribute('data-spent');
@@ -1690,6 +1770,7 @@ appEl.addEventListener('keydown', function (e) {
 setInterval(refresh, 20000);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refresh(); });
 applyTheme();
+try { document.body.insertAdjacentHTML('beforeend', sceneHTML()); } catch (e) {}
 window.__gt = { commitOrder: commitOrder, mineIds: mineIds, html: html, act: act, state: function () { return state; }, ui: ui, boot: boot, refresh: refresh, routeTo: routeTo };
 boot();
 })();
