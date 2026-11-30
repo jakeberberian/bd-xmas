@@ -122,7 +122,7 @@ textarea.input { resize: vertical; line-height: 1.4; }
 .back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: none; background: none; font-size: 15px; font-weight: 500; color: var(--accent-text); }
 .hero { display: flex; flex-direction: column; gap: 8px; }
 .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.spacer { flex: 1; }
+.stack { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
 /* reorder */
 .mrow { display: flex; align-items: stretch; gap: 6px; }
 .mrow .card { flex: 1; min-width: 0; text-align: left; }
@@ -171,6 +171,8 @@ body.is-dragging { user-select: none; -webkit-user-select: none; }
 .hdr .me-btn .avatar.on { background: #fff; color: var(--band); }
 .hdr .menu { color: var(--ink); }
 .hdr.big { padding: 44px 16px 52px; }
+.brand-theme { position: absolute; top: 10px; right: 16px; z-index: 2; }
+.hdr .theme-btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.32); color: #fff; }
 .hdr.sub { padding: 8px 16px 50px; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 14px; }
 .hdr.sub .back { color: #fff; opacity: .92; min-height: 40px; position: relative; z-index: 1; }
 .hdr.sub h1 { margin-top: 2px; position: relative; z-index: 1; max-width: calc(100% - 130px); overflow-wrap: anywhere; }
@@ -278,6 +280,7 @@ var ICON = {
   list: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h12v14H5zM8 8.5h6M8 12h6M8 15.5h3"/></svg>',
   cart: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h2.7l2 10h9.6l1.9-7.5H6"/><circle cx="8.5" cy="17.5" r="1.3"/><circle cx="16" cy="17.5" r="1.3"/></svg>',
   bell: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a5 5 0 0110 0c0 4 1.5 5.5 1.5 5.5h-13S5 12 5 8zM8.2 16.5a2 2 0 003.6 0"/></svg>',
+  moon: '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 12.4A7 7 0 017.6 3.5a7 7 0 108.9 8.9z"/></svg>',
   eyeoff: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z"/><circle cx="10" cy="10" r="2.5"/><path d="M3 17L17 3"/></svg>'
 };
 
@@ -365,6 +368,14 @@ function modeName(id) { for (var i = 0; i < MODES.length; i++) if (MODES[i].id =
 
 /* ---------- views ---------- */
 function errBanner() { return ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : ''; }
+function isDark() {
+  var t = ''; try { t = localStorage.getItem('bdx_theme') || ''; } catch (e) {}
+  if (t) return t === 'dark';
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; }
+}
+function themeBtn() {
+  return '<button type="button" class="bell theme-btn" data-a="theme" aria-label="' + (isDark() ? 'Switch to light mode' : 'Switch to dark mode') + '">' + ICON.moon + '</button>';
+}
 function themeLabel() { var t = ''; try { t = localStorage.getItem('bdx_theme') || ''; } catch (e) {} return t === 'light' ? 'Light' : t === 'dark' ? 'Dark' : 'Match my device'; }
 function applyTheme() {
   var t = ''; try { t = localStorage.getItem('bdx_theme') || ''; } catch (e) {}
@@ -378,14 +389,13 @@ function topbar(title) {
       '<button type="button" role="menuitem" data-a="families">Groups</button>' +
       (state.admin ? '<button type="button" role="menuitem" data-a="admin">Admin</button>' : '') +
       (state.superAdmin ? '<button type="button" role="menuitem" data-a="insights">Insights</button>' : '') +
-      '<button type="button" role="menuitem" data-a="theme">Appearance: ' + themeLabel() + '</button>' +
       '<button type="button" role="menuitem" data-a="switch">Switch person</button>' +
       '<button type="button" role="menuitem" data-a="signOutAll">' + (ui.confirmKey === 'signall' ? 'Tap again to sign out everywhere' : 'Sign out on all devices') + '</button>' +
       '<div class="foot">Signed in as ' + esc(me) + '. Switch person signs you out on this device.</div></div>';
   }
   var un = state.unread || 0;
   return '<header class="hdr"><div class="topbar"><h1>' + esc(title) + '</h1><div class="right">' +
-    '<button type="button" class="bell" data-a="inbox" aria-label="Inbox' + (un ? ', ' + un + ' unread' : '') + '">' + ICON.bell + (un ? '<span class="dot" aria-hidden="true">' + (un > 9 ? '9+' : un) + '</span>' : '') + '</button>' +
+    themeBtn() + '<button type="button" class="bell" data-a="inbox" aria-label="Inbox' + (un ? ', ' + un + ' unread' : '') + '">' + ICON.bell + (un ? '<span class="dot" aria-hidden="true">' + (un > 9 ? '9+' : un) + '</span>' : '') + '</button>' +
     '<button type="button" class="me-btn" data-a="menu" aria-haspopup="menu" aria-expanded="' + (ui.menu ? 'true' : 'false') + '">' + esc(me) +
     '<span class="avatar on">' + initial(me) + '</span></button></div>' + menu + '</div>' + DECO + '</header>';
 }
@@ -413,15 +423,16 @@ function detailsHTML(it) {
 var DECO = '<svg class="deco snow" viewBox="0 0 110 30" aria-hidden="true"><circle cx="8" cy="8" r="1.6"/><circle cx="34" cy="21" r="1.2"/><circle cx="58" cy="6" r="1.8"/><circle cx="84" cy="18" r="1.3"/><circle cx="104" cy="9" r="1.6"/></svg>' +
   '<svg class="deco branch" viewBox="0 0 120 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 12h116M14 12l-5-8M14 12l-5 8M32 12l-5-9M32 12l-5 9M50 12l-5-9M50 12l-5 9M68 12l-5-9M68 12l-5 9M86 12l-5-9M86 12l-5 9M104 12l-4-7M104 12l-4 7"/></svg>' +
   '<svg class="wave" viewBox="0 0 390 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22V14c20-2 30 4 50 0s30-6 52-1 32 4 54-1 34-4 56 1 34 4 54-1 34-4 56 1 34 2 34 2H390V22z"/></svg>';
-var BRAND = '<header class="hdr big"><h1 class="brand">Christmas Gift Lists<small>2026</small></h1>' + DECO + '</header>';
+function brandHTML() { return '<header class="hdr big"><div class="brand-theme">' + themeBtn() + '</div><h1 class="brand">Christmas Gift Lists<small>2026</small></h1>' + DECO + '</header>'; }
 function viewCode() {
-  return '<main class="content narrow">' + BRAND +
-    '<p style="margin:0;color:var(--muted)">Enter your group code to find your name. Don\'t have a code? Start a new group.</p>' +
+  return '<main class="content narrow">' + brandHTML() +
+    '<p style="margin:0;color:var(--muted)">Enter your group code and everyone in the group will appear. Don\'t have a code? Start a new group.</p>' +
     '<div class="field"><label for="code">Group code</label>' +
     '<input id="code" class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XMAS-ABC123" style="letter-spacing:.08em"></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
-    '<div class="spacer"></div><button type="button" class="btn primary block" data-a="codeGo">Continue</button>' +
-    '<button type="button" class="btn block" data-a="startMode">Start a new group</button></main>';
+    '<div class="stack"><button type="button" class="btn primary block" data-a="codeGo">Find my name</button>' +
+    '<div class="small muted" style="text-align:center">or</div>' +
+    '<button type="button" class="btn block" data-a="startMode">Start a new group</button></div></main>';
 }
 function viewStart() {
   return '<main class="content narrow" style="padding-top:32px">' +
@@ -432,7 +443,7 @@ function viewStart() {
     '<div class="field"><label for="st-pin">Pick a 4-digit PIN</label><input id="st-pin" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="letter-spacing:.4em;font-size:20px">' +
     '<div class="small muted">It is just a spoiler guard, not a bank password.</div></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
-    '<div class="spacer"></div><button type="button" class="btn primary block" data-a="startFamily">Create group</button></main>';
+    '<button type="button" class="btn primary block" data-a="startFamily">Create group</button></main>';
 }
 function viewSignin() {
   if (ui.signinMode === 'start') return viewStart();
@@ -450,7 +461,7 @@ function viewSignin() {
       '<div style="display:flex;gap:8px"><button type="button" class="btn primary" data-a="addPerson">Add person</button>' +
       '<button type="button" class="btn quiet" data-a="toggleAdd">Cancel</button></div></div>'
     : '<button type="button" class="btn quiet" style="align-self:flex-start;color:var(--accent-text)" data-a="toggleAdd">+ Someone missing? Add a person</button>';
-  return '<main class="content narrow">' + BRAND +
+  return '<main class="content narrow">' + brandHTML() +
     '<div class="hero"><h2 style="font-size:24px">' + esc(ui.familyName || 'Your group') + '</h2>' +
     (ui.welcome ? '<div class="welcome">' + esc(ui.welcome) + '</div>' : '') +
     '<p style="margin:4px 0 0;color:var(--muted)">Everyone\'s lists in one place. Claim a gift so nobody doubles up. The person it\'s for never sees the claim.</p>' +
@@ -460,7 +471,7 @@ function viewSignin() {
     '<input id="pin" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="letter-spacing:.4em;font-size:20px">' +
     '<div class="small muted">' + pinHelp + ' It is just a spoiler guard, not a bank password.</div></div>' +
     (ui.err ? '<div class="err" role="alert">' + esc(ui.err) + '</div>' : '') +
-    '<div class="spacer"></div><button type="button" class="btn primary block" data-a="signin">Open the lists</button>' +
+    '<button type="button" class="btn primary block" data-a="signin">Open the lists</button>' +
     '</main>';
 }
 
@@ -866,12 +877,68 @@ function html() {
   }
 }
 
+/* ---------- page addresses ---------- */
+// Every screen has its own address, so the Back button, refresh and shared links work.
+var TITLES = { lists: 'Gift lists', shop: 'My shopping', mylist: 'My list', inbox: 'Inbox', families: 'Groups', admin: 'Admin', insights: 'Insights', edit: 'Edit item' };
+function pathFor() {
+  switch (ui.view) {
+    case 'lists': return ui.person ? '/lists/' + encodeURIComponent(ui.person) : '/lists';
+    case 'shop': return '/shop';
+    case 'mylist': return '/mine';
+    case 'detail': return ui.itemId ? '/item/' + encodeURIComponent(ui.itemId) : '/lists';
+    case 'edit': return ui.form && ui.form.id ? '/mine/' + encodeURIComponent(ui.form.id) + '/edit' : '/mine/new';
+    case 'inbox': return '/inbox';
+    case 'families': return '/groups';
+    case 'admin': return '/admin';
+    case 'insights': return '/insights';
+    default: return null;
+  }
+}
+function syncUrl() {
+  try {
+    var p = pathFor();
+    var it = ui.view === 'detail' ? getItem(ui.itemId) : null;
+    document.title = (it ? it.name : (TITLES[ui.view] || 'Sign in')) + ' \u00b7 Christmas Gift Lists';
+    if (!p || ui.urlMode === 'none' || !window.history || !history.pushState) return;
+    if (location.pathname !== p) { if (ui.urlMode === 'replace') history.replaceState(null, '', p); else history.pushState(null, '', p); }
+  } catch (e) {}
+}
+function segs(path) {
+  return String(path || '/').split('?')[0].split('/').filter(Boolean).map(function (x) { try { return decodeURIComponent(x); } catch (e) { return x; } });
+}
+function openItemUI(id) { ui.itemId = id; ui.scope = 'all'; ui.tags = []; ui.tagOpen = false; ui.askable = []; ui.draft = ''; }
+// Go to the screen an address names. mode: 'push' (new history entry), 'replace', or 'none' (Back/Forward already moved it).
+async function routeTo(path, mode) {
+  var m = segs(path), v = m[0], me = state.me, it;
+  ui.urlMode = mode || 'push'; ui.menu = false; ui.err = '';
+  try {
+    if (v === 'shop') go('shop');
+    else if (v === 'mine' && m[1] === 'new') { ui.form = newForm(); go('edit'); }
+    else if (v === 'mine' && m[1] && m[2] === 'edit' && (it = getItem(m[1])) && it.owner === me) { await act('edit', m[1]); }
+    else if (v === 'mine') go('mylist');
+    else if (v === 'item' && (it = getItem(m[1])) && it.owner !== me) { openItemUI(m[1]); go('detail'); }
+    else if (v === 'inbox') go('inbox');
+    else if (v === 'groups') { ui.note = ''; go('families'); }
+    else if (v === 'admin' && state.admin) { await act('admin'); }
+    else if (v === 'insights' && state.superAdmin) { await act('insights'); }
+    else if (v === 'lists') { ui.person = m[1] || null; go('lists'); }
+    else go('lists');
+  } finally { ui.urlMode = 'push'; }
+}
+function afterLogin() {
+  var p = ui.intent; ui.intent = null;
+  if (p && segs(p).length && segs(p)[0] !== 'signin') return routeTo(p, 'replace');
+  ui.person = null; go('lists'); return Promise.resolve();
+}
+try { window.addEventListener('popstate', function () { if (state.me && !dragging) routeTo(location.pathname, 'none').catch(console.error); }); } catch (e) {}
+
 var pendingRender = false, orderGen = 0;
 function render() {
   // Never rebuild the page under a finger that is mid-drag; do it as soon as the drag ends.
   if (dragging) { pendingRender = true; return; }
   var app = document.getElementById('app');
   app.innerHTML = html();
+  syncUrl();
 }
 function go(view) { ui.view = view; ui.err = ''; ui.menu = false; ui.confirmRemove = false; ui.confirmKey = null; ui.note = ''; render(); try { window.scrollTo(0, 0); } catch (e) {} }
 
@@ -920,6 +987,7 @@ function setBusy(on) {
 async function toSignin(msg) {
   state.me = null; state.items = []; state.families = []; state.shop = { claims: {}, budgets: {} }; state.admin = false; state.superAdmin = false; state.inbox = []; state.unread = 0; ui.insights = null; ui.draft = ''; ui.tags = []; ui.usage = null; ui.adminData = null; ui.selName = null; ui.menu = false; ui.form = null; ui.signinMode = ''; ui.note = '';
   if (ui.code) { try { applyData(await call('people', { code: ui.code })); } catch (e) { ui.code = null; storeCode(null); msg = msg || e.message; } }
+  try { if (!ui.intent && location.pathname !== '/') ui.intent = location.pathname; } catch (e) {}
   ui.view = 'signin'; ui.err = msg || ''; render();
 }
 // Runs one server action and updates local data. Returns true on success.
@@ -952,13 +1020,12 @@ async function act(a, v) {
       var pin = val('pin').trim();
       if (!ui.selName) { ui.err = 'Pick your name first.'; render(); break; }
       if (!/^\d{4}$/.test(pin)) { ui.err = 'Enter exactly 4 digits.'; render(); break; }
-      if (await mut('login', { name: ui.selName, pin: pin, code: ui.code, dev: devInfo() })) { ui.person = null; go('lists'); } else render();
+      if (await mut('login', { name: ui.selName, pin: pin, code: ui.code, dev: devInfo() })) { await afterLogin(); } else render();
       break;
     }
     case 'theme': {
-      var cur = ''; try { cur = localStorage.getItem('bdx_theme') || ''; } catch (e) {}
-      var nxt = cur === '' ? 'light' : cur === 'light' ? 'dark' : '';
-      try { if (nxt) localStorage.setItem('bdx_theme', nxt); else localStorage.removeItem('bdx_theme'); } catch (e) {}
+      var nxt = isDark() ? 'light' : 'dark';
+      try { localStorage.setItem('bdx_theme', nxt); } catch (e) {}
       applyTheme(); render(); break;
     }
     case 'menu': ui.menu = !ui.menu; ui.confirmKey = null; render(); break;
@@ -970,7 +1037,7 @@ async function act(a, v) {
     case 'open':
       it = getItem(v); if (!it) break;
       if (it.owner === me) { act('edit', v); break; }
-      ui.itemId = v; ui.scope = 'all'; ui.tags = []; ui.tagOpen = false; ui.askable = []; ui.draft = ''; go('detail'); break;
+      openItemUI(v); go('detail'); break;
     case 'back': go('lists'); break;
     case 'claim': await mut('claim', { itemId: v }); render(); break;
     case 'unclaim': await mut('unclaim', { itemId: v }); render(); break;
@@ -1100,7 +1167,7 @@ async function act(a, v) {
       if (!fnm) { ui.err = 'Give the group a name.'; render(); break; }
       if (!snm) { ui.err = 'Type your name.'; render(); break; }
       if (!/^\d{4}$/.test(spn)) { ui.err = 'Pick exactly 4 digits for your PIN.'; render(); break; }
-      if (await mut('startFamily', { familyName: fnm, name: snm, pin: spn, dev: devInfo() })) { ui.person = null; ui.signinMode = ''; ui.family = null; go('lists'); } else render();
+      if (await mut('startFamily', { familyName: fnm, name: snm, pin: spn, dev: devInfo() })) { ui.signinMode = ''; ui.family = null; await afterLogin(); } else render();
       break;
     }
     case 'new': ui.form = newForm(); go('edit'); break;
@@ -1220,7 +1287,8 @@ async function refresh() {
 
 /* ---------- boot ---------- */
 async function boot() {
-  try { applyData(await call('bootstrap', { open: true, dev: devInfo() })); ui.view = 'lists'; }
+  try { ui.intent = location.pathname; } catch (e) {}
+  try { applyData(await call('bootstrap', { open: true, dev: devInfo() })); await routeTo(location.pathname, 'replace'); return; }
   catch (e) {
     if (e.status === 401) { if (ui.code) { try { applyData(await call('people', { code: ui.code })); } catch (e2) { ui.code = null; storeCode(null); ui.err = e2.message; } } }
     else ui.err = e.message;
@@ -1246,6 +1314,12 @@ function tipShow(t, e) {
 }
 appEl.addEventListener('mousemove', function (e) { var t = e.target.closest ? e.target.closest('[data-tip]') : null; if (t) tipShow(t, e); else if (tipEl) tipEl.style.display = 'none'; });
 appEl.addEventListener('mouseleave', function () { if (tipEl) tipEl.style.display = 'none'; });
+// A full group code (XMAS- plus 6 letters/numbers) looks the group up on its own.
+appEl.addEventListener('input', function (e) {
+  if (!e.target || e.target.id !== 'code' || busy) return;
+  var c = String(e.target.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^XMAS/, '');
+  if (c.length === 6) act('codeGo').catch(console.error);
+});
 appEl.addEventListener('change', function (e) {
   var id = e.target && e.target.getAttribute && e.target.getAttribute('data-spent');
   if (id) act('spent', id + '|' + e.target.value).catch(console.error);

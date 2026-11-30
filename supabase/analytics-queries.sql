@@ -91,3 +91,19 @@ from notifications;
 -- 11) ONE PERSON'S RECENT ACTIVITY. Replace Kat with their HANDLE (see query 3 or 5; a second Kat is usually Kat~2)
 select at at time zone 'America/New_York' as time, type, details
 from events where person = 'Kat' order by at desc limit 100;
+
+-- 12) SIGN-UP FUNNEL: how far people get (the same steps as the Insights page)
+select (select count(*) from people) as added_to_a_group,
+       (select count(*) from people where pin_hash is not null) as picked_a_pin,
+       (select count(distinct owner) from items) as added_a_gift_to_their_list,
+       (select count(distinct person) from claims) as claimed_a_gift,
+       (select count(distinct author) from comments) as wrote_a_comment;
+
+-- 13) WHO REGISTERED, AND HOW FAR EACH PERSON GOT (newest first)
+select coalesce(p.label, p.name) as name, p.name as handle,
+       (select string_agg(f.name, ', ' order by f.name) from memberships m join families f on f.id = m.family_id where m.person = p.name) as groups,
+       p.created_at at time zone 'America/New_York' as added,
+       p.pin_hash is not null as picked_pin,
+       (select count(*) from items i where i.owner = p.name and not i.removed) as items_on_list,
+       (select count(*) from claims c where c.person = p.name) as gifts_claimed
+from people p order by p.created_at desc;
