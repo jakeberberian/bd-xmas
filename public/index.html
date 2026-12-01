@@ -808,11 +808,25 @@ function viewSignin() {
   var sel = ui.selName ? getPerson(ui.selName) : null;
   var pinHelp = sel ? (!sel.hasPin ? 'First time here, ' + esc(sel.name) + '? Pick 4 digits. You will use them next time.' : 'Enter your 4-digit PIN.') :
     'Pick your name first.';
-  var addBox = ui.adding
-    ? '<div class="field"><label for="newName">Name</label><input id="newName" class="input" type="text" autocomplete="off" maxlength="30">' +
-      '<div style="display:flex;gap:8px"><button type="button" class="btn primary" data-a="addPerson">Add person</button>' +
-      '<button type="button" class="btn quiet" data-a="toggleAdd">Cancel</button></div></div>'
-    : '<button type="button" class="btn quiet" style="align-self:flex-start;color:var(--accent-text)" data-a="toggleAdd">+ Someone missing? Add a person</button>';
+  var addBox;
+  if (ui.adding === 'ask') {
+    addBox = '<div class="field"><div class="lbl">Have you been here before?</div>' +
+      '<div class="small muted">If you already use this app with another group, sign in with your name and PIN so you keep one account.</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" data-a="addMode" data-v="back">Yes, I have</button>' +
+      '<button type="button" class="btn" data-a="addMode" data-v="new">No, I\'m new</button>' +
+      '<button type="button" class="btn quiet" data-a="toggleAdd">Cancel</button></div></div>';
+  } else if (ui.adding === 'back') {
+    addBox = '<div class="field"><label for="retName">Your name</label><input id="retName" class="input" type="text" autocomplete="off" maxlength="30">' +
+      '<label for="retPin">Your PIN</label><input id="retPin" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="letter-spacing:.4em;font-size:20px">' +
+      '<div style="display:flex;gap:8px"><button type="button" class="btn primary" data-a="returning">Sign me in</button>' +
+      '<button type="button" class="btn quiet" data-a="toggleAdd">Cancel</button></div></div>';
+  } else if (ui.adding) {
+    addBox = '<div class="field"><label for="newName">Your name</label><input id="newName" class="input" type="text" autocomplete="off" maxlength="30">' +
+      '<div style="display:flex;gap:8px"><button type="button" class="btn primary" data-a="addPerson">Add me</button>' +
+      '<button type="button" class="btn quiet" data-a="toggleAdd">Cancel</button></div></div>';
+  } else {
+    addBox = '<button type="button" class="btn quiet" style="align-self:flex-start;color:var(--accent-text)" data-a="toggleAdd">+ Not in the list? Add yourself</button>';
+  }
   return '<main class="content narrow">' + brandHTML() +
     '<div class="hero"><h2 style="font-size:24px">' + esc(ui.familyName || 'Your group') + '</h2>' +
     (ui.welcome ? '<div class="welcome">' + esc(ui.welcome) + '</div>' : '') +
@@ -1653,7 +1667,15 @@ async function act(a, v) {
   var me = state.me, it;
   switch (a) {
     case 'pickName': ui.selName = v; ui.err = ''; render(); break;
-    case 'toggleAdd': ui.adding = !ui.adding; ui.err = ''; render(); break;
+    case 'toggleAdd': ui.adding = ui.adding ? false : 'ask'; ui.err = ''; render(); break;
+    case 'addMode': ui.adding = v; ui.err = ''; render(); break;
+    case 'returning': {
+      var rn = val('retName').trim(), rp = val('retPin').trim();
+      if (!rn) { ui.err = 'Type your name first.'; render(); break; }
+      if (!/^\d{4}$/.test(rp)) { ui.err = 'Enter exactly 4 digits.'; render(); break; }
+      if (await mut('returning', { name: rn, pin: rp, code: ui.code, dev: devInfo() })) { ui.adding = false; await afterLogin(); } else render();
+      break;
+    }
     case 'addPerson': {
       var nm = val('newName').trim();
       if (!nm) { ui.err = 'Type a name first.'; render(); break; }
@@ -2066,6 +2088,7 @@ appEl.addEventListener('keydown', function (e) {
   if (id === 'pin') act('signin').catch(console.error);
   else if (id === 'cmt') act('post').catch(console.error);
   else if (id === 'newName') act('addPerson').catch(console.error);
+  else if (id === 'retPin') act('returning').catch(console.error);
   else if (id === 'budget-in') act('budgetSave').catch(console.error);
   else if (id === 'code') act('codeGo').catch(console.error);
   else if (id === 'st-pin') act('startFamily').catch(console.error);

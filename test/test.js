@@ -418,6 +418,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(lp.people.length === 1 && lp.people[0].name === 'Lisa', 'a family code lists only that family\'s people');
   const addKat = await anon.raw({ action: 'addPerson', code: lisaFam.code, name: 'Kat' }); 
   check(addKat.status === 200 && t.people.filter((p) => (p.label || p.name) === 'Kat').length === 3, 'a name used in another family is allowed');
+
+  // returning people sign in once and are added to the new group, never duplicated
+  const nBefore = t.people.length;
+  const ret = makeBrowser(); await sleep(30); await enter(ret); await ret.gt.act('toggleAdd');
+  check(ret.appEl.innerHTML.includes('Have you been here before?'), 'adding yourself first asks whether you have been here before');
+  await ret.gt.act('addMode', 'back');
+  check(ret.appEl.innerHTML.includes('id="retPin"') && !ret.appEl.innerHTML.includes('id="newName"'), '"Yes" shows name and PIN');
+  await ret.gt.act('addMode', 'new');
+  check(ret.appEl.innerHTML.includes('id="newName"'), '"No" shows the new-person form');
+  const rBad = await anon.raw({ action: 'returning', name: 'Lisa', pin: '0000', code: 'XMAS-TEST01' });
+  const rNone = await anon.raw({ action: 'returning', name: 'Nobody', pin: '0000', code: 'XMAS-TEST01' });
+  check(rBad.status === 401 && rNone.status === 401 && rBad.body.error === rNone.body.error, 'wrong PIN and unknown name look identical');
+  check((await anon.raw({ action: 'returning', name: 'Lisa', pin: '7777', code: 'XMAS-NOPE' })).status === 404, 'returning sign-in still needs a real group code');
+  const rOk = await anon.raw({ action: 'returning', name: 'lisa', pin: '7777', code: 'XMAS-TEST01' });
+  check(rOk.status === 200 && rOk.body.me === 'Lisa' && t.people.length === nBefore, 'returning person signs in without a new account');
+  check(t.memberships.some((m) => m.person === 'Lisa' && m.family_id === t.families[0].id && m.role === 'member'), 'returning person is added to the group whose code was used');
+  const rAgain = await anon.raw({ action: 'returning', name: 'Lisa', pin: '7777', code: 'XMAS-TEST01' });
+  check(rAgain.status === 200 && t.memberships.filter((m) => m.person === 'Lisa' && m.family_id === t.families[0].id).length === 1, 'signing in again does not add a second membership');
+  for (let i = 0; i < 6; i++) await anon.raw({ action: 'returning', name: 'Lisa', pin: '1212', code: lisaFam.code });
+  check((await anon.raw({ action: 'returning', name: 'Lisa', pin: '7777', code: lisaFam.code })).status === 429, 'wrong guesses lock the account like normal sign-in');
+  t.memberships = t.memberships.filter((m) => !(m.person === 'Lisa' && m.family_id === t.families[0].id));
+  await anon.raw({ action: 'logout' });
+  t.people.find((p) => p.name === 'Lisa').locked_until = null; t.people.find((p) => p.name === 'Lisa').fails = 0;
   check((await anon.raw({ action: 'addPerson', code: lisaFam.code, name: 'Aunt2' })).status === 200, 'a second person can join with the code');
 
   // Devin is in both families
