@@ -1360,6 +1360,10 @@ function insightNudges(d) {
   var quiet = nm(function (u) { return u.has_pin && u.last_seen && now - new Date(u.last_seen).getTime() > 7 * 864e5; });
   var unclaimed = nm(function (u) { return u.items > 0 && u.unclaimed >= u.items; });
   if (newPin.length) out.push(nudgeCard(plural(newPin.length, 'person needs', 'people need') + ' to pick a new PIN', newPin, 'Their PIN was reset. They choose a new one the next time they sign in.', 'Open Admin'));
+  (ui.dupes || []).forEach(function (g) {
+    var who = g.people.map(function (p) { return g.name + ': ' + (p.groups.join(' + ') || 'no group') + ', ' + (p.items ? plural(p.items, 'gift', 'gifts') : 'no gifts') + (p.hasPin ? '' : ', no PIN yet'); });
+    out.push(nudgeCard(plural(g.people.length, 'person shares', 'people share') + ' the name ' + esc(g.name), who, 'Could be one person who signed up twice. If so, ask Claude to merge them. This reminder clears itself 14 days after the newer account was made.'));
+  });
   if (noPin.length) out.push(nudgeCard(plural(noPin.length, 'person has', 'people have') + ' never signed in', noPin, 'Send them the invite again. The link fills in the group code for them.', 'Open Admin'));
   if (stuck.length) out.push(nudgeCard(plural(stuck.length, 'person is', 'people are') + ' having trouble with their PIN', stuck, 'Reset their PIN, or unlock them.', 'Open Admin'));
   if (empty.length) out.push(nudgeCard(plural(empty.length, 'person has', 'people have') + ' not listed any gifts', empty, 'Ask them to add three or four ideas so others have something to claim.'));
@@ -1627,7 +1631,7 @@ function applyData(d) {
   if (d.family && d.family.name) { ui.familyName = d.family.name; ui.welcome = d.family.welcome || ''; }
   if (d.inbox) { state.inbox = d.inbox; state.unread = d.unread || 0; }
   if (d.askable) ui.askable = d.askable;
-  if (d.insights) ui.insights = d.insights;
+  if (d.insights) { ui.insights = d.insights; ui.dupes = d.dupes || []; }
   if (d.code) { ui.code = d.code; storeCode(d.code); rememberGroup(d.code, ui.familyName); }
   if (d.adminFamilies) ui.adminData = d.adminFamilies;
   if (d.rollover) ui.rollover = d.rollover;
