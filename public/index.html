@@ -1248,7 +1248,7 @@ function viewInbox() {
 
 /* ---------- insights (site admin) ---------- */
 var ACTION_NAMES = { claim: 'Gifts claimed', unclaim: 'Claims undone', comment: 'Comments', react: 'Reactions', tag_sent: 'Asks (tags)', item_add: 'Gifts added', item_edit: 'Gifts edited', item_remove: 'Gifts removed',
-  reorder: 'List reorders', status: 'Shopping status changes', spent: 'Amounts entered', budget: 'Budgets set', inbox_open: 'Inbox opens', family_joined: 'Joined a group', family_created: 'Groups created' };
+  reorder: 'List reorders', comment_edit: 'Comments edited', ask_owner: 'Questions to list owners', ask_answered: 'Questions answered', set_mode: 'Group-gift settings', extra_add: 'Own gift ideas added', status: 'Shopping status changes', spent: 'Amounts entered', budget: 'Budgets set', inbox_open: 'Inbox opens', family_joined: 'Joined a group', family_created: 'Groups created' };
 function hourLabel(h) { return (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? ' am' : ' pm'); }
 function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 function lineChart(rows) {
@@ -1356,6 +1356,7 @@ function nudgeCard(key, title, names, tip, btn, good) {
     (names && names.length ? '<div class="names">' + names.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</div>' : '') +
     '<div class="small muted">' + tip + '</div>' + acts + '</div>' };
 }
+function activeWeek() { var now = Date.now(); return (ui.usage || []).filter(function (u) { return u.last_seen && now - new Date(u.last_seen).getTime() <= 7 * 864e5; }).length; }
 function insightNudges(d) {
   var use = ui.usage || [], now = Date.now(), out = [];
   function nm(f) { return use.filter(f).map(function (u) { return u.name; }); }
@@ -1372,17 +1373,12 @@ function insightNudges(d) {
   });
   if (noPin.length) out.push(nudgeCard('nosignin', plural(noPin.length, 'person has', 'people have') + ' never signed in', noPin, 'Send them the invite again. The link fills in the group code for them.', 'Open Admin'));
   if (stuck.length) out.push(nudgeCard('stuck', plural(stuck.length, 'person is', 'people are') + ' having trouble with their PIN', stuck, 'Reset their PIN, or unlock them.', 'Open Admin'));
-  if (empty.length) out.push(nudgeCard('nolist', plural(empty.length, 'person has', 'people have') + ' not listed any gifts', empty, 'Ask them to add three or four ideas so others have something to claim.'));
-  if (unclaimed.length) out.push(nudgeCard('unclaimedlists', 'Nothing is claimed yet on ' + plural(unclaimed.length, 'list', 'lists'), unclaimed, 'Ask the family to claim a gift or two from these lists.'));
-  if (quiet.length) out.push(nudgeCard('away', plural(quiet.length, 'person has', 'people have') + ' been away for a week or more', quiet, 'A short reminder with the countdown usually brings people back.'));
   var pl = d.pipeline || {}, fr = d.friction || {};
   var days = Math.max(0, Math.ceil((new Date(xmasYear(), 11, 25) - new Date()) / 864e5));
-  if ((pl.planned || 0) > 0 && days <= 30) out.push(nudgeCard('tobuy', plural(pl.planned, 'gift is', 'gifts are') + ' claimed but not bought', null, plural(days, 'day', 'days') + ' until Christmas. Time for a shopping reminder.'));
-  if ((pl.unclaimed || 0) > 0) out.push(nudgeCard('giftsnoclaim', plural(pl.unclaimed, 'gift', 'gifts') + ' on lists with no claim', null, 'Someone may end up with nothing from their list.'));
   if ((fr.wrong_codes || 0) > 0) out.push(nudgeCard('wrongcodes', plural(fr.wrong_codes, 'wrong group code', 'wrong group codes') + ' in 30 days', null, 'Send the invite link, not the code. It fills the code in.'));
   var live = out.filter(function (c) { return !c.cleared; });
   var hidden = out.filter(function (c) { return c.cleared; });
-  if (!live.length) live.push(nudgeCard('allgood', 'Nothing needs a nudge right now', null, 'Everyone is signed in, has a list and is moving along.', null, true));
+  if (!live.length) live.push(nudgeCard('allgood', 'Nothing is giving people trouble', null, 'Everyone can sign in, and nothing needs fixing right now.', null, true));
   var ordered = live.filter(function (c) { return !c.later; }).concat(live.filter(function (c) { return c.later; }));
   var html = ordered.map(function (c) { return c.html; }).join('');
   if (hidden.length) html += '<button type="button" class="btn quiet" style="align-self:flex-start" data-a="insShowCleared" aria-expanded="' + !!ui.showCleared + '">' + (ui.showCleared ? 'Hide' : 'Show') + ' ' + hidden.length + ' cleared</button>' +
@@ -1393,26 +1389,32 @@ function viewInsights() {
   var d = ui.insights;
   if (!state.superAdmin || !d) { ui.view = 'lists'; return viewLists(); }
   var t = d.totals || {}, tb = ui.insTable;
-  var kp = [['People', t.people], ['Signed in', t.with_pin], ['Gifts listed', t.items], ['Claims', t.claims]].map(function (k) {
+  var kp = [['People', t.people], ['Signed in', t.with_pin], ['Active this week', activeWeek()], ['Comments & reactions', (t.comments || 0) + (t.reactions || 0)]].map(function (k) {
     return '<div class="stat"><b>' + (k[1] == null ? 0 : k[1]) + '</b><span>' + k[0] + '</span></div>';
   }).join('');
   var daily = d.daily || [], hours = d.hours || [], actions = d.actions || [], devices = d.devices || [], groups = d.groups || [];
   var pf = peopleFlow(d.stages || []), gf = giftFlow(d.pipeline || {});
   var dailyBody = tb ? tableOf(daily.map(function (r) { return [shortDate(r.d), r.n]; }), 'Day', 'People') : lineChart(daily);
   var hourBody = tb ? tableOf(hours.map(function (r) { return [hourLabel(r.h), r.n]; }), 'Hour (Eastern)', 'Visits') : hourChart(hours);
-  var actBody = tb ? tableOf(actions.map(function (r) { return [ACTION_NAMES[r.type] || r.type, r.n]; }), 'Action', 'Times') : hbars(actions, function (r) { return ACTION_NAMES[r.type] || r.type; }, function (r) { return r.n; });
+  var feats = (d.features || []).slice().sort(function (a, b) { return b.people - a.people || b.uses - a.uses; });
+  var usedT = {}; feats.forEach(function (f) { usedT[f.type] = 1; });
+  if (d.public_lists) feats.push({ type: 'public_lists', people: d.public_lists, uses: null });
+  var unused = ['claim', 'comment', 'react', 'tag_sent', 'item_add', 'reorder', 'set_mode', 'status', 'budget', 'extra_add', 'inbox_open'].filter(function (k) { return !usedT[k]; }).map(function (k) { return ACTION_NAMES[k] || k; });
+  var fname = function (r) { return r.type === 'public_lists' ? 'Public list links on' : (ACTION_NAMES[r.type] || r.type); };
+  var featBody = (tb ? tableOf(feats.map(function (r) { return [fname(r), r.people + ' people' + (r.uses == null ? '' : ', ' + r.uses + ' times')]; }), 'Feature', 'Use') :
+    hbars(feats, function (r) { return fname(r) + (r.uses == null ? '' : ' (' + r.uses + ' times)'); }, function (r) { return r.people; })) +
+    (unused.length ? '<div class="small muted" style="margin-top:8px">Nobody used these in 30 days: ' + esc(unused.join(', ')) + '.</div>' : '');
   var devBody = tb ? tableOf(devices.map(function (r) { return [r.device, r.n]; }), 'Device', 'People') : hbars(devices, function (r) { return r.device; }, function (r) { return r.n; });
   var grpBody = tb ? tableOf(groups.map(function (r) { return [r.name, r.members]; }), 'Group', 'Members') : hbars(groups, function (r) { return r.name; }, function (r) { return r.members; });
   var fr = d.friction || {};
   return '<main class="content narrow">' + subbar('tab', 'lists', 'Back', 'Insights') +
     '<div style="display:flex;justify-content:flex-end"><button type="button" class="btn" data-a="insTable" aria-pressed="' + tb + '">' + (tb ? 'Show charts' : 'Show as tables') + '</button></div>' + errBanner() +
     '<div class="kpis">' + kp + '</div>' +
-    '<section class="fig"><h2>Do next</h2>' + insightNudges(d) + '</section>' +
+    '<section class="fig"><h2>Needs attention</h2><div class="small muted">Only things that get in the way.</div>' + insightNudges(d) + '</section>' +
     '<section class="fig"><h2>Where people drop off</h2><div class="small muted">Red is where people stop.</div>' + (tb ? tableOf(pf.rows, 'Step', 'People') : pf.svg) + '</section>' +
-    '<section class="fig"><h2>Gift progress</h2><div class="small muted">Red needs action: unclaimed, or claimed and not bought.</div>' + (tb ? tableOf(gf.rows, 'Stage', 'Gifts') : gf.svg) + '</section>' +
     '<section class="fig"><h2>People opening the app</h2><div class="small muted">Last 30 days. Each person counts once per day.</div>' + dailyBody + '</section>' +
-    '<section class="fig"><h2>Sign-in trouble</h2><div class="small muted">Last 30 days.</div>' + (tb ? tableOf([['Wrong PINs', fr.wrong_pins || 0], ['Lockouts', fr.lockouts || 0], ['Wrong group codes', fr.wrong_codes || 0]], 'Problem', 'Times') : hbars([['Wrong PINs', fr.wrong_pins || 0], ['Lockouts', fr.lockouts || 0], ['Wrong group codes', fr.wrong_codes || 0]], function (r) { return r[0]; }, function (r) { return r[1]; })) + '</section>' +
-    '<section class="fig"><h2>What people do</h2><div class="small muted">Last 30 days.</div>' + actBody + '</section>' +
+    '<section class="fig"><h2>Sign-in trouble</h2><div class="small muted">Last 30 days.</div>' + (tb ? tableOf([['Wrong PINs', fr.wrong_pins || 0], ['Lockouts', fr.lockouts || 0], ['Wrong group codes', fr.wrong_codes || 0], ['Something went wrong', d.errors || 0], ['Edit clashes', d.conflicts || 0]], 'Problem', 'Times') : hbars([['Wrong PINs', fr.wrong_pins || 0], ['Lockouts', fr.lockouts || 0], ['Wrong group codes', fr.wrong_codes || 0], ['Something went wrong', d.errors || 0], ['Edit clashes', d.conflicts || 0]], function (r) { return r[0]; }, function (r) { return r[1]; })) + '</section>' +
+    '<section class="fig"><h2>What people use</h2><div class="small muted">Last 30 days. Number of different people who used each feature.</div>' + featBody + '</section>' +
     '<section class="fig"><h2>When people visit</h2><div class="small muted">Last 30 days. Eastern time.</div>' + hourBody + '</section>' +
     '<section class="fig"><h2>How people open it</h2>' + devBody + '</section>' +
     '<section class="fig"><h2>Group sizes</h2>' + grpBody + '</section>' +
