@@ -363,6 +363,15 @@ article.card .title { padding-right: 46px; }
 .hbar { display: grid; grid-template-columns: minmax(0, 150px) 1fr; gap: 10px; align-items: center; font-size: 14px; }
 .hbar .track { height: 12px; background: var(--chip); border-radius: 4px; }
 .hbar .track > div { height: 100%; background: var(--accent); border-radius: 4px; }
+.fbar { display: grid; grid-template-columns: minmax(0, 150px) 1fr; gap: 4px 10px; align-items: center; font-size: 14px; padding: 4px 0; }
+.fbar .two { display: flex; flex-direction: column; gap: 3px; }
+.fbar .ln { display: grid; grid-template-columns: 1fr 70px; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.fbar .track { height: 9px; background: var(--chip); border-radius: 4px; }
+.fbar .track > div { height: 100%; border-radius: 4px; background: var(--accent); }
+.fbar .ln.t .track > div { background: var(--muted); }
+.fkey { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin: 4px 0 2px; }
+.fkey i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; background: var(--accent); }
+.fkey i.t { background: var(--muted); }
 .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tbl th, .tbl td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); font-weight: 400; }
 .tbl td:last-child, .tbl th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
@@ -1285,6 +1294,16 @@ function hbars(rows, label, value) {
     return '<div class="hbar" data-tip="' + esc(label(r) + ': ' + value(r)) + '"><span>' + esc(label(r)) + ' <b>' + value(r) + '</b></span><div class="track"><div style="width:' + Math.max(2, value(r) / max * 100).toFixed(1) + '%"></div></div></div>';
   }).join('');
 }
+function featBars(rows, label) {
+  var mp = Math.max(1, Math.max.apply(null, rows.map(function (r) { return r.people; })));
+  var mu = Math.max(1, Math.max.apply(null, rows.map(function (r) { return r.uses || 0; })));
+  return '<div class="fkey"><span><i></i>People</span><span><i class="t"></i>Times</span></div>' + rows.map(function (r) {
+    var pw = Math.max(2, r.people / mp * 100).toFixed(1), uw = Math.max(2, (r.uses || 0) / mu * 100).toFixed(1);
+    return '<div class="fbar" data-tip="' + esc(label(r) + ': ' + plural(r.people, 'person', 'people') + (r.uses == null ? '' : ', ' + plural(r.uses, 'time', 'times'))) + '"><span>' + esc(label(r)) + '</span><div class="two">' +
+      '<div class="ln"><div class="track"><div style="width:' + pw + '%"></div></div><span>' + plural(r.people, 'person', 'people') + '</span></div>' +
+      (r.uses == null ? '' : '<div class="ln t"><div class="track"><div style="width:' + uw + '%"></div></div><span>' + plural(r.uses, 'time', 'times') + '</span></div>') + '</div></div>';
+  }).join('');
+}
 function tableOf(rows, h1, h2) {
   return '<table class="tbl"><thead><tr><th scope="col">' + h1 + '</th><th scope="col">' + h2 + '</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table>';
 }
@@ -1401,8 +1420,8 @@ function viewInsights() {
   if (d.public_lists) feats.push({ type: 'public_lists', people: d.public_lists, uses: null });
   var unused = ['claim', 'comment', 'react', 'tag_sent', 'item_add', 'reorder', 'set_mode', 'status', 'budget', 'extra_add', 'inbox_open'].filter(function (k) { return !usedT[k]; }).map(function (k) { return ACTION_NAMES[k] || k; });
   var fname = function (r) { return r.type === 'public_lists' ? 'Public list links on' : (ACTION_NAMES[r.type] || r.type); };
-  var featBody = (tb ? tableOf(feats.map(function (r) { return [fname(r), r.people + ' people' + (r.uses == null ? '' : ', ' + r.uses + ' times')]; }), 'Feature', 'Use') :
-    hbars(feats, function (r) { return fname(r) + (r.uses == null ? '' : ' (' + r.uses + ' times)'); }, function (r) { return r.people; })) +
+  var featBody = (tb ? '<table class="tbl"><thead><tr><th scope="col">Feature</th><th scope="col">People</th><th scope="col">Times</th></tr></thead><tbody>' + feats.map(function (r) { return '<tr><td>' + esc(fname(r)) + '</td><td>' + r.people + '</td><td>' + (r.uses == null ? '' : r.uses) + '</td></tr>'; }).join('') + '</tbody></table>' :
+    featBars(feats, fname)) +
     (unused.length ? '<div class="small muted" style="margin-top:8px">Nobody used these in 30 days: ' + esc(unused.join(', ')) + '.</div>' : '');
   var devBody = tb ? tableOf(devices.map(function (r) { return [r.device, r.n]; }), 'Device', 'People') : hbars(devices, function (r) { return r.device; }, function (r) { return r.n; });
   var grpBody = tb ? tableOf(groups.map(function (r) { return [r.name, r.members]; }), 'Group', 'Members') : hbars(groups, function (r) { return r.name; }, function (r) { return r.members; });
