@@ -64,6 +64,7 @@ function fakeDb() {
       t.comments = t.comments.filter((c) => c.author !== n && ids.indexOf(c.item_id) < 0); t.reactions = t.reactions.filter((r) => r.person !== n);
       t.budgets = t.budgets.filter((b) => b.person !== n); t.notifications = t.notifications.filter((x) => x.person !== n);
     },
+    adminFeatures: async () => ({ features: [{ type: 'comment', uses: 9, people: 4 }, { type: 'react', uses: 20, people: 5 }], public_lists: 1, errors: 0, conflicts: 0 }),
     adminInsights: async () => ({ totals: { people: t.people.length, with_pin: t.people.filter((p) => p.pin_hash).length, groups: t.families.length, items: t.items.length, claims: t.claims.length, comments: t.comments.length, tags: 0, reactions: t.reactions.length },
       daily: [{ d: '2026-11-29', n: 2 }, { d: '2026-11-30', n: 4 }], hours: [{ h: 9, n: 3 }, { h: 21, n: 5 }], actions: [{ type: 'claim', n: 3 }, { type: 'comment', n: 2 }], devices: [{ device: 'Phone browser', n: 3 }], funnel: [{ step: 'Added to a group', n: 4 }, { step: 'Picked a PIN', n: 4 }], groups: [{ name: 'Berberian-Downs', members: 4 }], stages: [{ pin: true, items: true, claims: true, n: 2 }, { pin: true, items: false, claims: false, n: 1 }, { pin: false, items: false, claims: false, n: 1 }], pipeline: { listed: 5, unclaimed: 2, planned: 1, bought: 1, received: 0, wrapped: 1 }, friction: { wrong_pins: 1, lockouts: 0, wrong_codes: 2 } }),
     insertNotification: async (rows) => { rows.forEach((r) => t.notifications.push(Object.assign({ id: crypto.randomUUID(), read_at: null, created_at: now() }, r))); },
@@ -716,7 +717,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(jake2.gt.ui.view === 'insights' && /Insights/.test(jake2.appEl.innerHTML) && /<svg/.test(jake2.appEl.innerHTML) && /People opening the app/.test(jake2.appEl.innerHTML), 'the insights page draws charts');
   await jake2.gt.act('insTable');
   check(/<table class="tbl"/.test(jake2.appEl.innerHTML) && !/<polyline/.test(jake2.appEl.innerHTML), 'every chart has a table view');
-  check(!/Quilt|Espresso|Backpack/.test(jake2.appEl.innerHTML), 'insights carry no item names'); check(/Where people drop off/.test(jake2.appEl.innerHTML) && /Do next/.test(jake2.appEl.innerHTML), 'insights show the funnel and next steps');
+  check(!/Quilt|Espresso|Backpack/.test(jake2.appEl.innerHTML), 'insights carry no item names'); check(/Where people drop off/.test(jake2.appEl.innerHTML) && /Needs attention/.test(jake2.appEl.innerHTML) && /What people use/.test(jake2.appEl.innerHTML), 'insights show the funnel, trouble spots and feature use');
+  check(/Reactions/.test(jake2.appEl.innerHTML) && /Nobody used these in 30 days/.test(jake2.appEl.innerHTML), 'insights list what people use and what nobody used');
+  check(!/Gift progress|not listed any gifts|Nothing is claimed yet|been away for a week/.test(jake2.appEl.innerHTML), 'insights no longer nag about how people use their lists');
 
   // ---- covering a whole group gift
   const grp = t.items.find((i) => i.owner === 'Kat' && !i.removed); grp.mode = 'group';
