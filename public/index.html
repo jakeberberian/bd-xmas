@@ -1345,10 +1345,16 @@ function giftFlow(pl) {
     rows: [['Listed', L], ['Unclaimed', U], ['Claimed, to buy', pl.planned || 0], ['Bought', pl.bought || 0], ['Received', pl.received || 0], ['Wrapped', pl.wrapped || 0]]
   };
 }
-function nudgeCard(title, names, tip, btn, good) {
-  return '<div class="nudge' + (good ? ' good' : '') + '"><b>' + title + '</b>' +
+function nudgeCard(key, title, names, tip, btn, good) {
+  var sig = (title + '|' + (names || []).join(',')).replace(/<[^>]*>/g, '');
+  var pref = (ui.iprefs || {})[key], later = pref && pref.m === 'later' && pref.s === sig, cleared = pref && pref.m === 'clear' && pref.s === sig;
+  var acts = good ? '' : '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (btn ? '<button type="button" class="btn" data-a="admin">' + btn + '</button>' : '') +
+    (cleared ? '<button type="button" class="btn quiet" data-a="insPref" data-v="' + key + '|reset|' + esc(sig) + '">Bring back</button>' :
+      (later ? '' : '<button type="button" class="btn quiet" data-a="insPref" data-v="' + key + '|later|' + esc(sig) + '">Later</button>') +
+      '<button type="button" class="btn quiet" data-a="insPref" data-v="' + key + '|clear|' + esc(sig) + '">Clear</button>') + '</div>';
+  return { cleared: !!cleared, later: !!later, html: '<div class="nudge' + (good ? ' good' : '') + '"><b>' + title + '</b>' +
     (names && names.length ? '<div class="names">' + names.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</div>' : '') +
-    '<div class="small muted">' + tip + '</div>' + (btn ? '<button type="button" class="btn" style="align-self:flex-start" data-a="admin">' + btn + '</button>' : '') + '</div>';
+    '<div class="small muted">' + tip + '</div>' + acts + '</div>' };
 }
 function insightNudges(d) {
   var use = ui.usage || [], now = Date.now(), out = [];
@@ -1359,23 +1365,29 @@ function insightNudges(d) {
   var empty = nm(function (u) { return u.has_pin && !(u.items > 0); });
   var quiet = nm(function (u) { return u.has_pin && u.last_seen && now - new Date(u.last_seen).getTime() > 7 * 864e5; });
   var unclaimed = nm(function (u) { return u.items > 0 && u.unclaimed >= u.items; });
-  if (newPin.length) out.push(nudgeCard(plural(newPin.length, 'person needs', 'people need') + ' to pick a new PIN', newPin, 'Their PIN was reset. They choose a new one the next time they sign in.', 'Open Admin'));
+  if (newPin.length) out.push(nudgeCard('newpin', plural(newPin.length, 'person needs', 'people need') + ' to pick a new PIN', newPin, 'Their PIN was reset. They choose a new one the next time they sign in.', 'Open Admin'));
   (ui.dupes || []).forEach(function (g) {
     var who = g.people.map(function (p) { return g.name + ': ' + (p.groups.join(' + ') || 'no group') + ', ' + (p.items ? plural(p.items, 'gift', 'gifts') : 'no gifts') + (p.hasPin ? '' : ', no PIN yet'); });
-    out.push(nudgeCard(plural(g.people.length, 'person shares', 'people share') + ' the name ' + esc(g.name), who, 'Could be one person who signed up twice. If so, ask Claude to merge them. This reminder clears itself 14 days after the newer account was made.'));
+    out.push(nudgeCard('dupe:' + String(g.name).toLowerCase().replace(/[^a-z0-9]/g, '') + '', plural(g.people.length, 'person shares', 'people share') + ' the name ' + esc(g.name), who, 'Could be one person who signed up twice. If so, ask Claude to merge them. This reminder clears itself 14 days after the newer account was made.'));
   });
-  if (noPin.length) out.push(nudgeCard(plural(noPin.length, 'person has', 'people have') + ' never signed in', noPin, 'Send them the invite again. The link fills in the group code for them.', 'Open Admin'));
-  if (stuck.length) out.push(nudgeCard(plural(stuck.length, 'person is', 'people are') + ' having trouble with their PIN', stuck, 'Reset their PIN, or unlock them.', 'Open Admin'));
-  if (empty.length) out.push(nudgeCard(plural(empty.length, 'person has', 'people have') + ' not listed any gifts', empty, 'Ask them to add three or four ideas so others have something to claim.'));
-  if (unclaimed.length) out.push(nudgeCard('Nothing is claimed yet on ' + plural(unclaimed.length, 'list', 'lists'), unclaimed, 'Ask the family to claim a gift or two from these lists.'));
-  if (quiet.length) out.push(nudgeCard(plural(quiet.length, 'person has', 'people have') + ' been away for a week or more', quiet, 'A short reminder with the countdown usually brings people back.'));
+  if (noPin.length) out.push(nudgeCard('nosignin', plural(noPin.length, 'person has', 'people have') + ' never signed in', noPin, 'Send them the invite again. The link fills in the group code for them.', 'Open Admin'));
+  if (stuck.length) out.push(nudgeCard('stuck', plural(stuck.length, 'person is', 'people are') + ' having trouble with their PIN', stuck, 'Reset their PIN, or unlock them.', 'Open Admin'));
+  if (empty.length) out.push(nudgeCard('nolist', plural(empty.length, 'person has', 'people have') + ' not listed any gifts', empty, 'Ask them to add three or four ideas so others have something to claim.'));
+  if (unclaimed.length) out.push(nudgeCard('unclaimedlists', 'Nothing is claimed yet on ' + plural(unclaimed.length, 'list', 'lists'), unclaimed, 'Ask the family to claim a gift or two from these lists.'));
+  if (quiet.length) out.push(nudgeCard('away', plural(quiet.length, 'person has', 'people have') + ' been away for a week or more', quiet, 'A short reminder with the countdown usually brings people back.'));
   var pl = d.pipeline || {}, fr = d.friction || {};
   var days = Math.max(0, Math.ceil((new Date(xmasYear(), 11, 25) - new Date()) / 864e5));
-  if ((pl.planned || 0) > 0 && days <= 30) out.push(nudgeCard(plural(pl.planned, 'gift is', 'gifts are') + ' claimed but not bought', null, plural(days, 'day', 'days') + ' until Christmas. Time for a shopping reminder.'));
-  if ((pl.unclaimed || 0) > 0) out.push(nudgeCard(plural(pl.unclaimed, 'gift', 'gifts') + ' on lists with no claim', null, 'Someone may end up with nothing from their list.'));
-  if ((fr.wrong_codes || 0) > 0) out.push(nudgeCard(plural(fr.wrong_codes, 'wrong group code', 'wrong group codes') + ' in 30 days', null, 'Send the invite link, not the code. It fills the code in.'));
-  if (!out.length) out.push(nudgeCard('Nothing needs a nudge right now', null, 'Everyone is signed in, has a list and is moving along.', null, true));
-  return out.join('');
+  if ((pl.planned || 0) > 0 && days <= 30) out.push(nudgeCard('tobuy', plural(pl.planned, 'gift is', 'gifts are') + ' claimed but not bought', null, plural(days, 'day', 'days') + ' until Christmas. Time for a shopping reminder.'));
+  if ((pl.unclaimed || 0) > 0) out.push(nudgeCard('giftsnoclaim', plural(pl.unclaimed, 'gift', 'gifts') + ' on lists with no claim', null, 'Someone may end up with nothing from their list.'));
+  if ((fr.wrong_codes || 0) > 0) out.push(nudgeCard('wrongcodes', plural(fr.wrong_codes, 'wrong group code', 'wrong group codes') + ' in 30 days', null, 'Send the invite link, not the code. It fills the code in.'));
+  var live = out.filter(function (c) { return !c.cleared; });
+  var hidden = out.filter(function (c) { return c.cleared; });
+  if (!live.length) live.push(nudgeCard('allgood', 'Nothing needs a nudge right now', null, 'Everyone is signed in, has a list and is moving along.', null, true));
+  var ordered = live.filter(function (c) { return !c.later; }).concat(live.filter(function (c) { return c.later; }));
+  var html = ordered.map(function (c) { return c.html; }).join('');
+  if (hidden.length) html += '<button type="button" class="btn quiet" style="align-self:flex-start" data-a="insShowCleared" aria-expanded="' + !!ui.showCleared + '">' + (ui.showCleared ? 'Hide' : 'Show') + ' ' + hidden.length + ' cleared</button>' +
+    (ui.showCleared ? hidden.map(function (c) { return c.html; }).join('') : '');
+  return html;
 }
 function viewInsights() {
   var d = ui.insights;
@@ -1632,6 +1644,7 @@ function applyData(d) {
   if (d.inbox) { state.inbox = d.inbox; state.unread = d.unread || 0; }
   if (d.askable) ui.askable = d.askable;
   if (d.insights) { ui.insights = d.insights; ui.dupes = d.dupes || []; }
+  if (d.insightPrefs) ui.iprefs = d.insightPrefs;
   if (d.code) { ui.code = d.code; storeCode(d.code); rememberGroup(d.code, ui.familyName); }
   if (d.adminFamilies) ui.adminData = d.adminFamilies;
   if (d.rollover) ui.rollover = d.rollover;
@@ -1758,6 +1771,8 @@ async function act(a, v) {
       await toSignin('You were signed out on every device.'); break;
     case 'insights': ui.menu = false; if (await mut('insights')) go('insights'); else render(); break;
     case 'insTable': ui.insTable = !ui.insTable; render(); break;
+    case 'insShowCleared': ui.showCleared = !ui.showCleared; render(); break;
+    case 'insPref': { var ip = String(v).split('|'); if (await mut('insightPref', { key: ip[0], mode: ip[1], sig: ip.slice(2).join('|') })) { /* prefs applied */ } render(); break; }
     case 'welcomeSave': await mut('setWelcome', { familyId: v, text: val('welcome-' + v) }); render(); break;
     case 'welcomeClear': await mut('setWelcome', { familyId: v, text: '' }); render(); break;
     case 'react': {
