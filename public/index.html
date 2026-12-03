@@ -1136,7 +1136,7 @@ function viewAdmin() {
       return '<div class="person-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">' + esc(m.name) + '</b>' +
         '<span>' + (m.role === 'admin' ? '<span class="badge">Admin</span> ' : '') + (u.has_pin ? '<span class="badge">Has a PIN</span>' : u.last_seen ? '<span class="badge warn">Needs a new PIN</span>' : '<span class="badge warn">Never signed in</span>') + (locked ? ' <span class="badge warn">Locked</span>' : '') + '</span></div>' +
         '<div class="small muted">' + (u.last_seen ? 'Last seen ' + esc(fmtAgo(u.last_seen)) : 'Has not opened it yet') + ' · ' + (u.active_days || 0) + ' active ' + ((u.active_days || 0) === 1 ? 'day' : 'days') + ' · ' + (u.logins || 0) + ' sign-ins</div>' +
-        '<div class="small muted">' + (u.wrong_pins || 0) + ' wrong PINs · ' + (u.lockouts || 0) + ' lockouts · list: ' + (u.items || 0) + ((u.items || 0) === 1 ? ' item, ' : ' items, ') + (u.unclaimed || 0) + ' unclaimed' + (m.families > 1 ? ' · in ' + m.families + ' groups' : '') + '</div>' +
+        '<div class="small muted">' + (u.wrong_pins || 0) + ' wrong PINs · ' + (u.lockouts || 0) + ' lockouts' + (m.families > 1 ? ' · in ' + m.families + ' groups' : '') + '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' + confirmBtn('reset:' + m.name, 'Reset PIN', 'Tap again to reset', 'resetPin', m.name) +
         (locked ? '<button type="button" class="btn" data-a="unlock" data-v="' + esc(m.name) + '">Unlock</button>' : '') +
         '<button type="button" class="btn quiet" data-a="setRole" data-v="' + esc(f.id) + '|' + esc(m.name) + '|' + (m.role === 'admin' ? 'member' : 'admin') + '">' + (m.role === 'admin' ? 'Make member' : 'Make admin') + '</button>' +
@@ -1382,9 +1382,7 @@ function insightNudges(d) {
   var noPin = nm(function (u) { return !u.has_pin && !u.last_seen; });
   var newPin = nm(function (u) { return !u.has_pin && !!u.last_seen; });
   var stuck = nm(function (u) { return u.has_pin && (((u.locked_until && new Date(u.locked_until).getTime() > now)) || (u.wrong_pins || 0) >= 3); });
-  var empty = nm(function (u) { return u.has_pin && !(u.items > 0); });
   var quiet = nm(function (u) { return u.has_pin && u.last_seen && now - new Date(u.last_seen).getTime() > 7 * 864e5; });
-  var unclaimed = nm(function (u) { return u.items > 0 && u.unclaimed >= u.items; });
   if (newPin.length) out.push(nudgeCard('newpin', plural(newPin.length, 'person needs', 'people need') + ' to pick a new PIN', newPin, 'Their PIN was reset. They choose a new one the next time they sign in.', 'Open Admin'));
   (ui.dupes || []).forEach(function (g) {
     var who = g.people.map(function (p) { return g.name + ': ' + (p.groups.join(' + ') || 'no group') + ', ' + (p.items ? plural(p.items, 'gift', 'gifts') : 'no gifts') + (p.hasPin ? '' : ', no PIN yet'); });
