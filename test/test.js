@@ -630,6 +630,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check((await aunt.raw({ action: 'removeMember', familyId: lisaFam.id, name: 'Devin' })).status === 200, 'a member who has another family can be removed');
   check(!(await aunt.raw({ action: 'bootstrap' })).body.items.some((i) => i.owner === 'Devin') && (await devin.raw({ action: 'bootstrap' })).body.families.length === 1, 'a removed member\'s list disappears from that family');
   const sup = (await jake.raw({ action: 'adminInfo' })).body;
+  check(sup.usage.length > 0 && sup.usage.every((u) => !('items' in u) && !('unclaimed' in u)), 'admin usage carries no gift or claim counts');
   check(sup.adminFamilies.length === t.families.length, 'the super-admin sees every family');
   check((await jake.raw({ action: 'resetPin', name: 'Lisa' })).status === 200, 'the super-admin can reset anyone');
   check((await anon.raw({ action: 'addPerson', code: t.families[0].code, name: 'Temp' })).status === 200, 'a new member can join with just the code');
