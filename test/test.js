@@ -361,6 +361,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await mom.gt.act('sort', 'az');
   { const tmp = ['Zebra', 'Apple'].map((n, i) => ({ id: crypto.randomUUID(), owner: 'Kat', name: n, specs: '', price: '', notes: '', links: [], mode: 'one', removed: false, position: 900 + i })); tmp.forEach((x) => t.items.push(x)); await mom.gt.refresh(); await mom.gt.act('person', 'Kat'); await mom.gt.act('sort', 'az'); const h = mom.appEl.innerHTML; const ts = []; const re = /class="title" data-a="open"[^>]*>([^<]+)</g; let m; while ((m = re.exec(h))) ts.push(m[1]);
     check(ts.length > 1 && ts.join('|') === ts.slice().sort((x, y) => x.toLowerCase() < y.toLowerCase() ? -1 : 1).join('|'), 'A to Z sorts the list'); t.items = t.items.filter((x) => tmp.indexOf(x) < 0); await mom.gt.refresh(); }
+  { const tmp = ['Old one', 'New one'].map((n, i) => ({ id: crypto.randomUUID(), owner: 'Kat', name: n, specs: '', price: '', notes: '', links: [], mode: 'one', removed: false, position: 950 + i, created_at: new Date(Date.now() - (i === 0 ? 5 : 1) * 864e5).toISOString() })); tmp.forEach((x) => t.items.push(x)); await mom.gt.refresh(); await mom.gt.act('person', 'Kat'); await mom.gt.act('sort', 'new'); const h = mom.appEl.innerHTML;
+    check(h.indexOf('New one') > -1 && h.indexOf('New one') < h.indexOf('Old one') && /Added [A-Z][a-z]{2} \d+/.test(h), 'Date added sorts newest first and shows the date'); t.items = t.items.filter((x) => tmp.indexOf(x) < 0); await mom.gt.refresh(); }
   await mom.gt.act('sort', 'pref');
   check(!/data-grip/.test(mom.appEl.innerHTML), 'other people\'s lists have no drag handles');
 
