@@ -892,13 +892,16 @@ function alsoGetting(sel) {
     ex.map(function (x) { return '<div class="exrow"><span>' + esc(x.name) + '</span><span class="muted">' + esc(x.by) + '</span></div>'; }).join('') + '</div>';
 }
 
-var SORTS = [['pref', 'Most wanted'], ['pl', 'Price: low to high'], ['ph', 'Price: high to low'], ['az', 'A to Z']];
+var SORTS = [['pref', 'Most wanted'], ['pl', 'Price: low to high'], ['ph', 'Price: high to low'], ['az', 'A to Z'], ['new', 'Date added: newest first']];
+function addedOn(it) { try { return it.added ? new Date(it.added).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''; } catch (e) { return ''; } }
+function addedLine(it) { var d = sortKey() === 'new' ? addedOn(it) : ''; return d ? '<div class="small muted">Added ' + esc(d) + '</div>' : ''; }
 function priceNum(p) { var m = String(p || '').replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; }
 function sortKey() { var k = ui.sort; return SORTS.some(function (x) { return x[0] === k; }) ? k : 'pref'; }
 function sortItems(list) {
   var k = sortKey(); if (k === 'pref') return list;
   var c = list.slice();
   c.sort(function (a, b) {
+    if (k === 'new') return String(b.added || '').localeCompare(String(a.added || ''));
     if (k === 'az') return String(a.name).toLowerCase() < String(b.name).toLowerCase() ? -1 : 1;
     var x = priceNum(a.price), y = priceNum(b.price);
     if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1;
@@ -934,7 +937,7 @@ function viewLists() {
   var cards = sortItems(items).map(function (it) {
     var gst = it.claims.indexOf(me) > -1 ? 'mc' : (it.claims.length || it.others) ? 'ot' : 'av';
     return '<article class="card' + (it.claims.indexOf(me) > -1 ? ' mine' : '') + '">' + (it.removed ? '' : giftBox(gst, ui.shut === it.id && gst === 'mc')) + '<button type="button" class="title" data-a="open" data-v="' + it.id + '">' + esc(it.name) + '</button>' +
-      detailsHTML(it) + statusHTML(it) + '</article>';
+      addedLine(it) + detailsHTML(it) + statusHTML(it) + '</article>';
   }).join('');
   if (!items.length) cards = '<div class="panel muted">' + esc(sel) + ' has not added anything yet.</div>';
   var tip = tipHTML();
@@ -1474,6 +1477,7 @@ function viewMyList() {
   var manual = sortKey() === 'pref';
   var rows = sortItems(mine).map(function (it, idx) {
     var tag = it.mode === 'several' ? ' · several people can get this' : it.mode === 'group' ? ' · group gift OK' : '';
+    if (sortKey() === 'new' && addedOn(it)) tag += ' · Added ' + addedOn(it);
     return '<div class="mrow" data-row="' + it.id + '">' + (manual ? '<button type="button" class="grip" data-grip="' + it.id + '" aria-label="Reorder ' + esc(it.name) + '. Drag, or press the up and down arrow keys." title="Drag to reorder">' + GRIP + '</button>' +
       '<span class="rank" aria-hidden="true">' + (idx + 1) + '</span>' : '') +
       '<button type="button" class="card" data-a="edit" data-v="' + it.id + '">' +
